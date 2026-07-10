@@ -1,0 +1,79 @@
+$ NuSMV story_flow_eclipse/transformations/verification/counterexamples/T4_unreachable_success.smv
+*** This is NuSMV 2.7.1 (compiled on Mon Sep 29 15:48:16 2025)
+*** Enabled addons are: compass
+*** For more information on NuSMV see <http://nusmv.fbk.eu>
+*** or email to <nusmv-users@list.fbk.eu>.
+*** Please report bugs to <Please report bugs to <nusmv-users@fbk.eu>>
+
+*** Copyright (c) 2010-2025, Fondazione Bruno Kessler
+
+*** This version of NuSMV is linked to the CUDD library version 2.4.1
+*** Copyright (c) 1995-2004, Regents of the University of Colorado
+
+*** This version of NuSMV is linked to the MiniSat SAT solver.
+*** See http://minisat.se/MiniSat.html
+*** Copyright (c) 2003-2006, Niklas Een, Niklas Sorensson
+*** Copyright (c) 2007-2010, Niklas Sorensson
+
+-- specification EF state = failure_pit  is true
+-- specification EF state = secret_treasure  is false
+-- as demonstrated by the following execution sequence
+Trace Description: CTL Counterexample
+Trace Type: Counterexample
+  -> State: 1.1 <-
+    state = start_room
+-- specification AG (EF (state = failure_pit | state = secret_treasure))  is true
+-- specification EF state = secret_treasure  is false
+-- as demonstrated by the following execution sequence
+Trace Description: CTL Counterexample
+Trace Type: Counterexample
+  -> State: 2.1 <-
+    state = start_room
+-- specification AG (state = start_room -> EX TRUE)  is true
+
+================================================================================
+Result: 3/5 PASS, 2 FAIL — minimal T4 backup.
+================================================================================
+
+P-by-P mapping (in source order):
+
+  P2 failure_pit     reachable  ✓
+  P2 secret_treasure reachable  ✗  ← Counterexample #1
+  P3 terminal always reachable  ✓
+  P5 some-Success reachable     ✗  ← Counterexample #2 (same formula as CEX 1)
+  P1 start_room has outgoing    ✓
+
+================================================================================
+Analysis
+================================================================================
+
+Two CTLSPECs report FALSE, with NuSMV emitting the initial state as the
+witness:
+
+  1. EF state = secret_treasure   (P2 for that terminal)
+  2. EF state = secret_treasure   (P5 — at least one Success terminal)
+
+Same formula, two roles. Both fail because `secret_treasure` is the only
+Success ending in the model AND it has zero incoming transitions; the
+reachable frontier is exactly { start_room, failure_pit }.
+
+NuSMV's counterexample is minimal (length 0): from State 1.1 / 2.1 = the
+initial state, no path extends to `secret_treasure`. CTL `EF p` is a witness
+property, so a FALSE verdict means "no witness exists" — NuSMV reports the
+initial state to show where the search starts and dies.
+
+Why this matters for the T4 category:
+
+* The model is structurally well-formed: every Transition.target is a real
+  State, every terminal has an outcome, the initial state is set. EMF + EVL
+  cannot reject it.
+* The defect is semantic — a Success ending the player can never reach. This
+  is exactly the "softlock / dead Success" class that the verification layer
+  is meant to catch. The same shape arises in practice when a high-level
+  EndScene is referenced only by a Choice guarded by a never-satisfied
+  Condition (see The Haunted Mansion CEX #1 for an organic instance of the
+  same class).
+
+Phase-8 follow-up: lift this case into 08_tests/T4_unreachable_success/ with
+the .xmi, the .smv, this stdout, and a short README pointing to
+07_verification/properties.md §"Counterexamples".

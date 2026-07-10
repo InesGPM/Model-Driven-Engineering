@@ -1,0 +1,1 @@
+Eclipse IDE, doesn't generate any visible logs or visual clue when running ETL transformations, but all models generated under /model/instances/pivot/generated are results from the ETL transformation on the respective highlevel xmis.

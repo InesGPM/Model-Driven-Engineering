@@ -1,0 +1,29 @@
+T3_02 -- EndScene with outgoing Choice
+======================================
+Category : T3 EVL failure (>=3 required)
+
+Canonical artefact
+------------------
+  High-level model : 02_metamodels/instances/highlevel/T3_02_end_with_choice.xmi
+
+Rule and EVL constraint
+-----------------------
+  Rule R4            : Ending scenes have no outgoing transitions.
+  EVL constraint     : `EndSceneHasNoChoices` (story_flow.evl line 381).
+
+What it tests
+-------------
+EMF-valid model but violates the StoryFlowDSL semantic rule that an
+EndScene is terminal -- it must not carry any Choice.
+
+Expected outcome
+----------------
+  M1 (Ecore validator) : VALID
+  M2 (EVL launcher)    : 1 violation on the offending EndScene
+  ETL                  : not reached
+
+Files in this folder (per spec §6.1)
+------------------------------------
+  T3_02_end_with_choice.xmi        model (intentionally invalid, copy of canonical)
+  description.txt                  this file
+  evidence/02_EVL_violation.png    EVL Problems view

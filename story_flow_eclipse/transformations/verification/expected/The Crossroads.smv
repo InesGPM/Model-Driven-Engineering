@@ -1,0 +1,37 @@
+-- ============================================================================
+-- NuSMV model generated from pivot TransitionSystem: The Crossroads
+-- Source metamodel : story_flow_pivot.ecore
+-- Generator        : transformations/verification/templates/Pivot2SMV.egl
+-- ============================================================================
+
+MODULE main
+
+VAR
+  state : { crossroads, safe_village, wolf_lair };
+
+ASSIGN
+  init(state) := crossroads;
+
+  next(state) :=
+    case
+      state = crossroads : { safe_village, wolf_lair };
+      -- terminal / no outgoing -> self-loop
+      state = safe_village : safe_village;
+      -- terminal / no outgoing -> self-loop
+      state = wolf_lair : wolf_lair;
+      TRUE : state;
+    esac;
+
+
+-- ============================================================================
+-- CTL properties
+-- ============================================================================
+
+-- P2: each terminal state is reachable from the initial state.
+CTLSPEC EF (state = safe_village);  -- terminal "safe_village"
+CTLSPEC EF (state = wolf_lair);  -- terminal "wolf_lair" outcome=Failure
+
+-- P5: no Success terminal in this model; property omitted.
+
+-- P1: every non-terminal state has an outgoing transition (well-formedness).
+CTLSPEC AG (state = crossroads -> EX TRUE);  -- non-terminal "crossroads"

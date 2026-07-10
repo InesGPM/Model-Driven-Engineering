@@ -1,0 +1,37 @@
+T1_02 -- UC5 The Hidden Note
+============================
+Category : T1 Positive (>=3 required)
+
+Canonical artefacts
+-------------------
+  High-level model : 02_metamodels/instances/highlevel/UC5_dice_search.xmi
+  Pivot model      : 02_metamodels/instances/pivot/UC5_dice_search.xmi
+  NuSMV (.smv)     : 07_verification/output/UC5_dice_search.smv
+  NuSMV stdout     : 07_verification/runs/UC5_dice_search.run.txt
+  HTML runner      : 06_egl/output/UC5_dice_search/index.html
+
+What it tests
+-------------
+DiceCheck + Ability (perception, IntVar 0..6). Exercises non-deterministic
+dice branching in the pivot encoding and the Scene.onEntry Effect on the
+Success ending (perception++).
+
+Pipeline coverage
+-----------------
+  M1 (Ecore validator) : VALID
+  M2 (EVL)             : 0 violations
+  ETL -> pivot         : 4 states, 3 transitions, 1 IntVar
+  EGX -> NuSMV         : 6 CTLSPECs
+  NuSMV                : 6/6 PASS (P1, P2x3, P3, P5)
+  EGL -> HTML runner   : playable
+
+Files in this folder (per spec §6.1)
+------------------------------------
+  UC5_dice_search.xmi           model (high-level, copy of canonical)
+  description.txt               this file
+  nusmv.run.txt                 NuSMV stdout (tool output evidence)
+  evidence/01_EMF.png           M1 OK
+  evidence/02_EVL.png           M2 OK
+  evidence/04_NUSMV.png         NuSMV verdict
+  evidence/04_NUSMV_LOGS.png    NuSMV stdout (rendered)
+  evidence/05_EGL.png           HTML runner

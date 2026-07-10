@@ -1,0 +1,37 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<story_flow_dsl:Story
+    xmi:version="2.0"
+    xmlns:xmi="http://www.omg.org/XMI"
+    xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+    xmlns:story_flow_dsl="http://www.example.org/story_flow_dsl"
+    xsi:schemaLocation="http://www.example.org/story_flow_dsl ../../story_flow_dsl.ecore"
+    title="Invalid End With Choice"
+    author="StoryFlowDSL Test"
+    description="Invalid model where an EndScene has an outgoing Choice.">
+
+  <characters name="Hero" type="Protagonist"/>
+
+  <chapters name="Main" order="0">
+    <scenes xsi:type="story_flow_dsl:StartScene"
+        id="start"
+        title="Start"
+        text="The story begins here.">
+      <choices text="Go to ending" target="//@chapters.0/@scenes.1"/>
+    </scenes>
+
+    <scenes xsi:type="story_flow_dsl:EndScene"
+        id="bad_end"
+        title="Bad Ending"
+        text="This should be terminal, but it has a Choice."
+        outcome="Success">
+      <choices text="This choice should not exist" target="//@chapters.0/@scenes.2"/>
+    </scenes>
+
+    <scenes xsi:type="story_flow_dsl:EndScene"
+        id="other_end"
+        title="Other Ending"
+        text="Another ending."
+        outcome="Neutral"/>
+  </chapters>
+
+</story_flow_dsl:Story>

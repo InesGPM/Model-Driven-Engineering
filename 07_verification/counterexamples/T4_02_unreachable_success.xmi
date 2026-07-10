@@ -1,0 +1,25 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!--
+  Phase 7 / Phase 8 — T4 counterexample model.
+  Hand-authored pivot (NOT produced by ETL) to demonstrate a model-checker
+  failure: a Success terminal that is unreachable from the initial state.
+  Properties P2 (each terminal reachable) and P5 (some Success reachable)
+  both fail; NuSMV emits a counterexample trace.
+-->
+<story_flow_pivot:TransitionSystem
+    xmi:version="2.0"
+    xmlns:xmi="http://www.omg.org/XMI"
+    xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+    xmlns:story_flow_pivot="http://www.example.org/story_flow_pivot"
+    xsi:schemaLocation="http://www.example.org/story_flow_pivot ../../../model/story_flow_pivot.ecore"
+    name="T4 Unreachable Success"
+    initial="//@states.0">
+
+  <states id="start_room"      label="Start Room"      terminal="false"/>
+  <states id="failure_pit"     label="Failure Pit"     terminal="true" outcome="Failure"/>
+  <states id="secret_treasure" label="Secret Treasure" terminal="true" outcome="Success"/>
+
+  <transitions kind="Deterministic" label="Fall in"
+               source="//@states.0" target="//@states.1"/>
+
+</story_flow_pivot:TransitionSystem>

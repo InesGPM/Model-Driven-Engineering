@@ -1,0 +1,43 @@
+T4_02 -- Unreachable Success (minimal hand-authored)
+====================================================
+Category : T4 Semantic / formal-verification failure (>=2 required)
+
+Canonical artefacts
+-------------------
+  Pivot model      : 07_verification/counterexamples/T4_02_unreachable_success.xmi
+  NuSMV (.smv)     : 07_verification/counterexamples/T4_02_unreachable_success.smv
+  NuSMV stdout     : 07_verification/counterexamples/T4_02_unreachable_success.run.txt
+
+What it tests
+-------------
+Minimal reproducer of the "dead Success ending" defect class.
+3 states:
+  - start_room      (initial, non-terminal)
+  - failure_pit     (terminal, outcome=Failure)
+  - secret_treasure (terminal, outcome=Success, no incoming transition)
+
+High-level pipeline (M1 + EVL + ETL) is bypassed: hand-authored pivot,
+hand-authored .smv matching the EGX template shape. Exercises the
+verification layer in isolation with the smallest possible failing
+instance.
+
+Pipeline coverage
+-----------------
+  M1 / M2 / ETL  : N/A (hand-authored pivot)
+  NuSMV          : 3/5 PASS, 2 FAIL
+
+Failures (counterexamples)
+--------------------------
+  Property : EF (state = secret_treasure)  -- P2 for that terminal
+  Verdict  : FALSE  -> CEX = initial state only
+
+  Property : EF (state = secret_treasure)  -- P5 (same formula, P5 role)
+  Verdict  : FALSE  -> CEX = initial state only
+
+Files in this folder (per spec §6.1)
+------------------------------------
+  T4_02_unreachable_success.xmi   pivot model (hand-authored, copy of canonical)
+  T4_02_unreachable_success.smv   NuSMV input (hand-authored, copy of canonical)
+  description.txt                 this file
+  nusmv.run.txt                   NuSMV stdout (tool output evidence)
+  evidence/                       (empty; canonical evidence is nusmv.run.txt)

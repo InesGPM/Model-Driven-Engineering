@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<story_flow_dsl:Story xmi:version="2.0" xmlns:xmi="http://www.omg.org/XMI" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xmlns:story_flow_dsl="http://www.example.org/story_flow_dsl" xsi:schemaLocation="http://www.example.org/story_flow_dsl ../../story_flow_dsl.ecore" title="T2_01 Missing Scene ID" author="StoryFlowDSL Test Suite" description="Intentionally invalid: the second Scene omits the mandatory id attribute.">
+  <chapters name="Main" order="1">
+    <scenes xsi:type="story_flow_dsl:StartScene" id="start" title="Start" text="The story begins.">
+      <choices text="Continue" target="//@chapters.0/@scenes.1"/>
+    </scenes>
+    <scenes xsi:type="story_flow_dsl:EndScene" title="Untitled Ending" text="An ending with no id." outcome="Neutral"/>
+  </chapters>
+  <characters name="Hero" type="Protagonist"/>
+</story_flow_dsl:Story>

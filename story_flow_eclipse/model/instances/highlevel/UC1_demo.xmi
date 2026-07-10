@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<story_flow_dsl:Story xmi:version="2.0" xmlns:xmi="http://www.omg.org/XMI" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xmlns:story_flow_dsl="http://www.example.org/story_flow_dsl" xsi:schemaLocation="http://www.example.org/story_flow_dsl ../../story_flow_dsl.ecore" title="The Crossroads" author="Demo" description="A minimal branching tale: choose your path at a fork in the road.">
+  <chapters name="Main" order="1">
+    <scenes xsi:type="story_flow_dsl:StartScene" id="crossroads" title="The Crossroads" text="A path forks before you. Smoke rises in the distance to the right; chimneys to the left.">
+      <choices text="Take the left path" target="safe_village"/>
+      <choices text="Take the right path" target="wolf_lair"/>
+    </scenes>
+    <scenes xsi:type="story_flow_dsl:EndScene" id="safe_village" title="Safe Village" text="You arrive at a peaceful village."/>
+    <scenes xsi:type="story_flow_dsl:EndScene" id="wolf_lair" title="Wolf Lair" text="Yellow eyes glint in the dark." outcome="Failure"/>
+  </chapters>
+  <characters name="Wanderer" description="A nameless traveller."/>
+</story_flow_dsl:Story>

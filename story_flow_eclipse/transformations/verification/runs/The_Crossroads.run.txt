@@ -1,0 +1,19 @@
+$ NuSMV story_flow_eclipse/transformations/verification/output/The\ Crossroads.smv
+*** This is NuSMV 2.7.1 (compiled on Mon Sep 29 15:48:16 2025)
+*** Enabled addons are: compass
+
+-- specification EF state = safe_village  is true
+-- specification EF state = wolf_lair  is true
+-- specification EF state = safe_village  is true
+-- specification AG (state = crossroads -> EX TRUE)  is true
+-- specification AG (EF (state = safe_village | state = wolf_lair))  is true
+
+Result: 5/5 PASS.
+
+Mapping:
+- P2 safe_village reachable  ✓
+- P2 wolf_lair  reachable    ✓
+- P5 Success terminal reachable (safe_village)  ✓
+- P1 crossroads has outgoing transition  ✓
+- P3 terminal always reachable               ✓
+- P4 not emitted (no locked states).

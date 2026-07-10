@@ -1,0 +1,598 @@
+/*
+ * Phase 4 - EVL Validation
+ * Metamodel: story_flow_dsl.ecore
+ */
+
+// Helper operations
+
+operation Story allScenes() : Sequence {
+    var result = Sequence {};
+
+    for (chapter in self.chapters) {
+        result.addAll(chapter.scenes);
+    }
+
+    return result;
+}
+
+operation Story startScenes() : Sequence {
+    return self.allScenes().select(s | s.isKindOf(StartScene));
+}
+
+operation Story endScenes() : Sequence {
+    return self.allScenes().select(s | s.isKindOf(EndScene));
+}
+
+operation Any getFeatureValue(featureName : String) : Any {
+    return self.eGet(self.eClass().getEStructuralFeature(featureName), true);
+}
+
+operation Story reachableScenes() : Sequence {
+    var reachable = Sequence {};
+    var scenesToVisit = Sequence {};
+
+    for (start in self.startScenes()) {
+        reachable.add(start);
+        scenesToVisit.add(start);
+    }
+
+    while (scenesToVisit.size() > 0) {
+        var current = scenesToVisit.first();
+        scenesToVisit.remove(current);
+
+        for (choice in current.choices) {
+            if (choice.target.isDefined() and not reachable.includes(choice.target)) {
+                reachable.add(choice.target);
+                scenesToVisit.add(choice.target);
+            }
+
+            if (choice.dice.isDefined()
+                and choice.dice.failureTarget.isDefined()
+                and not reachable.includes(choice.dice.failureTarget)) {
+                reachable.add(choice.dice.failureTarget);
+                scenesToVisit.add(choice.dice.failureTarget);
+            }
+        }
+    }
+
+    return reachable;
+}
+
+operation Any containerStory() : Story {
+    var current = self;
+
+    while (current.isDefined()) {
+        if (current.isKindOf(Story)) {
+            return current;
+        }
+
+        current = current.eContainer();
+    }
+
+    return null;
+}
+
+operation String isIntegerString() : Boolean {
+    if (self.isUndefined()) {
+        return false;
+    }
+
+    return self.matches("-?[0-9]+");
+}
+
+operation String integerValue() : Integer {
+    return self.asInteger();
+}
+
+operation StateProperty isDeclaredInStory(story : Story) : Boolean {
+    return story.isDefined() and story.stateProperties.includes(self);
+}
+
+operation Character isDeclaredInStory(story : Story) : Boolean {
+    return story.isDefined() and story.characters.includes(self);
+}
+
+operation Scene belongsToStory(story : Story) : Boolean {
+    return story.isDefined() and story.allScenes().includes(self);
+}
+
+operation Variable isIntVariable() : Boolean {
+    return self.type.toString() = "Int";
+}
+
+operation Variable isBoolVariable() : Boolean {
+    return self.type.toString() = "Bool";
+}
+
+operation EndScene isSuccessEnding() : Boolean {
+    return self.outcome.toString() = "Success";
+}
+
+operation Character isProtagonist() : Boolean {
+    return self.type.toString() = "Protagonist";
+}
+
+operation String isBooleanValueString() : Boolean {
+    return self = "0" or self = "1" or self = "true" or self = "false";
+}
+
+operation Effect isSetAction() : Boolean {
+    return self.action.toString() = "SET";
+}
+
+operation Effect isAddAction() : Boolean {
+    return self.action.toString() = "ADD";
+}
+
+operation Effect isSubtractAction() : Boolean {
+    return self.action.toString() = "SUBTRACT";
+}
+
+operation Condition hasCompatibleValue() : Boolean {
+    if (self.checks.isUndefined()) {
+        return false;
+    }
+
+    if (self.checks.isKindOf(Item)) {
+        return self.value.isBooleanValueString()
+            and (self.operator.toString() = "EQ" or self.operator.toString() = "NEQ");
+    }
+
+    if (self.checks.isKindOf(Variable) and self.checks.isBoolVariable()) {
+        return self.value.isBooleanValueString()
+            and (self.operator.toString() = "EQ" or self.operator.toString() = "NEQ");
+    }
+
+    if (self.checks.isKindOf(Variable) and self.checks.isIntVariable()) {
+        return self.value.isIntegerString();
+    }
+
+    if (self.checks.isKindOf(Ability)) {
+        return self.value.isIntegerString();
+    }
+
+    return false;
+}
+
+operation Effect hasCompatibleValue() : Boolean {
+    if (self.modifies.isUndefined()) {
+        return false;
+    }
+
+    if (self.modifies.isKindOf(Item)) {
+        return self.isSetAction() and self.value.isBooleanValueString();
+    }
+
+    if (self.modifies.isKindOf(Variable) and self.modifies.isBoolVariable()) {
+        return self.isSetAction() and self.value.isBooleanValueString();
+    }
+
+    if (self.modifies.isKindOf(Variable) and self.modifies.isIntVariable()) {
+        return self.value.isIntegerString();
+    }
+
+    if (self.modifies.isKindOf(Ability)) {
+        return self.value.isIntegerString();
+    }
+
+    return false;
+}
+
+operation Effect staysWithinInitialBounds() : Boolean {
+    if (self.modifies.isUndefined()) {
+        return true;
+    }
+
+    if (not self.value.isIntegerString()) {
+        return true;
+    }
+
+    if (self.modifies.isKindOf(Variable) and self.modifies.isIntVariable()
+        and self.modifies.min.isDefined()
+        and self.modifies.max.isDefined()) {
+
+        var newValue = self.modifies.initialValue;
+
+        if (self.isSetAction()) {
+            newValue = self.value.integerValue();
+        }
+
+        if (self.isAddAction()) {
+            newValue = self.modifies.initialValue + self.value.integerValue();
+        }
+
+        if (self.isSubtractAction()) {
+            newValue = self.modifies.initialValue - self.value.integerValue();
+        }
+
+        return newValue >= self.modifies.min and newValue <= self.modifies.max;
+    }
+
+    if (self.modifies.isKindOf(Ability)) {
+        var newAbilityValue = self.modifies.initialValue;
+
+        if (self.isSetAction()) {
+            newAbilityValue = self.value.integerValue();
+        }
+
+        if (self.isAddAction()) {
+            newAbilityValue = self.modifies.initialValue + self.value.integerValue();
+        }
+
+        if (self.isSubtractAction()) {
+            newAbilityValue = self.modifies.initialValue - self.value.integerValue();
+        }
+
+        return newAbilityValue >= self.modifies.min and newAbilityValue <= self.modifies.max;
+    }
+
+    return true;
+}
+
+// Story constraints
+
+context Story {
+
+    constraint ExactlyOneStartScene {
+        check:
+            self.startScenes().size() = 1
+
+        message:
+            "A Story must contain exactly one StartScene."
+    }
+
+    constraint AtLeastOneEndScene {
+        check:
+            self.endScenes().size() >= 1
+
+        message:
+            "A Story must contain at least one EndScene."
+    }
+
+    constraint AtLeastOneSuccessfulEnding {
+        check:
+            self.endScenes().exists(e | e.isSuccessEnding())
+
+        message:
+            "A Story must contain at least one EndScene with outcome = Success."
+    }
+
+    constraint UniqueSceneIds {
+        check:
+            self.allScenes().collect(s | s.id).asSet().size() = self.allScenes().size()
+
+        message:
+            "Scene identifiers must be unique."
+    }
+
+    constraint UniqueChapterNames {
+        check:
+            self.chapters.collect(c | c.name).asSet().size() = self.chapters.size()
+
+        message:
+            "Chapter names must be unique."
+    }
+
+    constraint UniqueCharacterNames {
+        check:
+            self.characters.collect(c | c.name).asSet().size() = self.characters.size()
+
+        message:
+            "Character names must be unique."
+    }
+
+    constraint ExactlyOneProtagonist {
+        check:
+            self.characters.select(c | c.isProtagonist()).size() = 1
+
+        message:
+            "A Story must contain exactly one Character with type = Protagonist."
+    }
+
+    constraint UniqueStatePropertyNames {
+        check:
+            self.stateProperties.collect(p | p.name).asSet().size() = self.stateProperties.size()
+
+        message:
+            "StateProperty names must be unique across Items, Variables and Abilities."
+    }
+
+    constraint AllScenesReachableFromStart {
+        check:
+            self.startScenes().size() = 1 and
+            self.allScenes().forAll(s | self.reachableScenes().includes(s))
+
+        message:
+            "All Scenes must be reachable from the StartScene."
+    }
+
+    constraint ReachableSuccessfulEnding {
+        check:
+            self.startScenes().size() = 1 and
+            self.endScenes().exists(e |
+                e.isSuccessEnding() and self.reachableScenes().includes(e)
+            )
+
+        message:
+            "At least one Success EndScene must be reachable from the StartScene."
+    }
+}
+
+// Chapter constraints
+
+context Chapter {
+
+    constraint NonEmptyChapterName {
+        check:
+            self.name.isDefined() and self.name.trim().length() > 0
+
+        message:
+            "Chapter name must not be empty."
+    }
+
+    constraint ChapterHasScenes {
+        check:
+            self.scenes.size() >= 1
+
+        message:
+            "Chapter '" + self.name + "' must contain at least one Scene."
+    }
+
+    constraint NonNegativeChapterOrder {
+        check:
+            self.order >= 0
+
+        message:
+            "Chapter '" + self.name + "' must have a non-negative order."
+    }
+}
+
+// Scene constraints
+
+context Scene {
+
+    constraint NonEmptySceneId {
+        check:
+            self.id.isDefined() and self.id.trim().length() > 0
+
+        message:
+            "Scene id must not be empty."
+    }
+
+	constraint NonEmptySceneTitleAndText {
+	    check:
+	        self.getFeatureValue("title").isDefined() and
+	        self.getFeatureValue("title").trim().length() > 0 and
+	        self.text.isDefined() and
+	        self.text.trim().length() > 0
+	
+	    message:
+	        "Scene '" + self.id + "' must have a non-empty title and text."
+	}
+
+    constraint NonEndingSceneHasChoices {
+        check:
+            self.isKindOf(EndScene) or self.choices.size() >= 1
+
+        message:
+            "Non-ending Scene '" + self.id + "' must provide at least one Choice."
+    }
+
+    constraint EndSceneHasNoChoices {
+        check:
+            not self.isKindOf(EndScene) or self.choices.isEmpty()
+
+        message:
+            "EndScene '" + self.id + "' must not provide outgoing Choices."
+    }
+
+    constraint DistinctChoiceLabelsInSameScene {
+        check:
+            self.choices.collect(c | c.text).asSet().size() = self.choices.size()
+
+        message:
+            "Choices in Scene '" + self.id + "' must have distinct labels."
+    }
+
+    constraint SpeakerMustBeDeclaredInStory {
+        check:
+            self.speaker.isUndefined() or self.speaker.isDeclaredInStory(self.containerStory())
+
+        message:
+            "Scene '" + self.id + "' references a speaker that is not declared in the Story."
+    }
+}
+
+// Choice constraints
+
+context Choice {
+
+    constraint NonEmptyChoiceText {
+        check:
+            self.text.isDefined() and self.text.trim().length() > 0
+
+        message:
+            "Choice text must not be empty."
+    }
+
+    constraint ChoiceTargetBelongsToSameStory {
+        check:
+            self.target.isDefined() and self.target.belongsToStory(self.containerStory())
+
+        message:
+            "Choice '" + self.text + "' must target a Scene that belongs to the same Story."
+    }
+
+    constraint ConditionsRequireStateProperties {
+        check:
+            self.conditions.isEmpty() or self.containerStory().stateProperties.size() > 0
+
+        message:
+            "Choice '" + self.text + "' uses Conditions but the Story declares no StateProperties."
+    }
+
+    constraint DiceRequiresAbility {
+        check:
+            self.dice.isUndefined() or
+            self.containerStory().stateProperties.exists(p | p.isKindOf(Ability))
+
+        message:
+            "Choice '" + self.text + "' uses a DiceCheck but the Story declares no Ability."
+    }
+}
+
+// Variable constraints
+
+context Variable {
+
+    constraint IntVariableBoundsAreConsistent {
+        check:
+            not self.isIntVariable() or
+            (
+                self.min.isDefined() and
+                self.max.isDefined() and
+                self.min <= self.max
+            )
+
+        message:
+            "Int Variable '" + self.name + "' must define consistent min/max bounds."
+    }
+
+    constraint IntVariableInitialValueWithinBounds {
+        check:
+            not self.isIntVariable() or
+            (
+                self.min.isDefined() and
+                self.max.isDefined() and
+                self.initialValue >= self.min and
+                self.initialValue <= self.max
+            )
+
+        message:
+            "Initial value of Int Variable '" + self.name + "' must be within its bounds."
+    }
+
+    constraint BoolVariableTyping {
+        check:
+            not self.isBoolVariable() or
+            (
+                (self.initialValue = 0 or self.initialValue = 1) and
+                self.min.isUndefined() and
+                self.max.isUndefined()
+            )
+
+        message:
+            "Bool Variable '" + self.name + "' must use initialValue 0/1 and must not define min/max bounds."
+    }
+}
+
+// Ability constraints
+
+context Ability {
+
+    constraint AbilityBoundsAreConsistent {
+        check:
+            self.min <= self.max
+
+        message:
+            "Ability '" + self.name + "' must define consistent min/max bounds."
+    }
+
+    constraint AbilityInitialValueWithinBounds {
+        check:
+            self.initialValue >= self.min and self.initialValue <= self.max
+
+        message:
+            "Initial value of Ability '" + self.name + "' must be within its bounds."
+    }
+}
+
+// Condition constraints
+
+context Condition {
+
+    constraint ConditionReferencesDeclaredStateProperty {
+        check:
+            self.checks.isDefined() and self.checks.isDeclaredInStory(self.containerStory())
+
+        message:
+            "Condition must reference a StateProperty declared in the Story."
+    }
+
+    constraint ConditionValueCompatibleWithStatePropertyType {
+        check:
+            self.hasCompatibleValue()
+
+        message:
+            "Condition value/operator is not compatible with the referenced StateProperty."
+    }
+}
+
+// Effect constraints
+
+context Effect {
+
+    constraint EffectReferencesDeclaredStateProperty {
+        check:
+            self.modifies.isDefined() and self.modifies.isDeclaredInStory(self.containerStory())
+
+        message:
+            "Effect must modify a StateProperty declared in the Story."
+    }
+
+    constraint EffectValueCompatibleWithStatePropertyType {
+        check:
+            self.hasCompatibleValue()
+
+        message:
+            "Effect value/action is not compatible with the modified StateProperty."
+    }
+
+    critique EffectDoesNotExceedInitialBounds {
+        check:
+            self.staysWithinInitialBounds()
+
+        message:
+            "Effect may move '" + self.modifies.name + "' outside its declared bounds when applied to the initial value."
+    }
+}
+
+// DiceCheck constraints
+
+context DiceCheck {
+
+    constraint DiceParametersArePositive {
+        check:
+            self.sides >= 2 and self.diceCount >= 1
+
+        message:
+            "DiceCheck must have sides >= 2 and diceCount >= 1."
+    }
+
+    constraint DiceModifiedByAbilityIsDeclared {
+        check:
+            self.modifiedBy.isDefined() and self.modifiedBy.isDeclaredInStory(self.containerStory())
+
+        message:
+            "DiceCheck must reference an Ability declared in the Story."
+    }
+
+    constraint DiceFailureTargetBelongsToSameStory {
+        check:
+            self.failureTarget.isDefined() and self.failureTarget.belongsToStory(self.containerStory())
+
+        message:
+            "DiceCheck failureTarget must be a Scene that belongs to the same Story."
+    }
+
+    constraint DiceCheckIsSatisfiable {
+        check:
+            self.modifiedBy.isDefined() and
+            self.sides >= 2 and
+            self.diceCount >= 1 and
+            self.difficulty <= (self.diceCount * self.sides + self.modifiedBy.max)
+
+        message:
+            "DiceCheck is impossible to satisfy: difficulty is greater than the maximum possible roll plus Ability.max."
+    }
+}

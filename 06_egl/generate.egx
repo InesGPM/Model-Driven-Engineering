@@ -1,0 +1,24 @@
+// =============================================================================
+// StoryFlowDSL Phase 6 — EGL Generation orchestrator (EGX)
+//
+// Input  : pivot model (story_flow_pivot.ecore instance)
+// Output : output/<TransitionSystem.name>/{index.html, story.js}
+//
+// Two rules, one per generated file. Each fires once per TransitionSystem in
+// the input model. The transform-bound variable `ts` is implicitly passed to
+// each template — no explicit `parameters` block needed.
+// =============================================================================
+
+rule GenerateIndex
+    transform ts : TransitionSystem {
+
+    template : "templates/index.egl"
+    target   : "output/" + ts.name + "/index.html"
+}
+
+rule GenerateStoryJs
+    transform ts : TransitionSystem {
+
+    template : "templates/story.js.egl"
+    target   : "output/" + ts.name + "/story.js"
+}

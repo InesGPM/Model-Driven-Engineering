@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="ASCII"?>
+<story_flow_pivot:TransitionSystem xmi:version="2.0" xmlns:xmi="http://www.omg.org/XMI" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xmlns:story_flow_pivot="http://www.example.org/story_flow_pivot" xsi:schemaLocation="http://www.example.org/story_flow_pivot ../../../story_flow_pivot.ecore" name="The Crossroads" initial="crossroads">
+  <states id="crossroads" label="The Crossroads"/>
+  <states id="safe_village" label="Safe Village" terminal="true" outcome="Success"/>
+  <states id="wolf_lair" label="Wolf Lair" terminal="true" outcome="Failure"/>
+  <transitions label="Take the left path" source="crossroads" target="safe_village"/>
+  <transitions label="Take the right path" source="crossroads" target="wolf_lair"/>
+</story_flow_pivot:TransitionSystem>

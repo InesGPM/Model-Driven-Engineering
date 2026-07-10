@@ -1,0 +1,129 @@
+$ NuSMV story_flow_eclipse/transformations/verification/output/The\ Haunted\ Mansion.smv
+*** This is NuSMV 2.7.1 (compiled on Mon Sep 29 15:48:16 2025)
+*** Enabled addons are: compass
+
+-- specification EF state = escaped  is true
+-- specification EF state = mystery_solved  is false
+-- as demonstrated by the following execution sequence
+Trace Description: CTL Counterexample
+Trace Type: Counterexample
+  -> State: 1.1 <-
+    state = entrance
+    courage = 2
+    perception = 1
+    clues_found = 0
+    silver_key = FALSE
+    lantern = FALSE
+-- specification EF state = captured  is true
+-- specification EF state = lost  is true
+-- specification EF state = dawn  is true
+-- specification EF (state = escaped | state = mystery_solved)  is true
+-- specification AG (state = entrance -> EX TRUE)  is true
+-- specification AG (state = garden -> EX TRUE)  is true
+-- specification AG (state = library -> EX TRUE)  is true
+-- specification AG (state = corridor -> EX TRUE)  is true
+-- specification AG (state = study -> EX TRUE)  is true
+-- specification AG (EF ((((state = escaped | state = mystery_solved) | state = captured) | state = lost) | state = dawn))  is false
+-- as demonstrated by the following execution sequence
+Trace Description: CTL Counterexample
+Trace Type: Counterexample
+  -> State: 2.1 <-
+    state = entrance
+    courage = 2
+    perception = 1
+    clues_found = 0
+    silver_key = FALSE
+    lantern = FALSE
+  -> State: 2.2 <-
+    state = garden
+    courage = 3
+-- specification AG (state = mystery_solved -> clues_found >= 2)  is true
+
+================================================================================
+Result: 11/13 PASS, 2 FAIL — primary T4 evidence.
+================================================================================
+
+P-by-P mapping (in source order):
+
+  P2 escaped         reachable  ✓
+  P2 mystery_solved  reachable  ✗  ← Counterexample #1
+  P2 captured        reachable  ✓
+  P2 lost            reachable  ✓
+  P2 dawn            reachable  ✓
+  P5 some-Success    reachable  ✓  (escaped via dice from study)
+  P1 entrance has outgoing  ✓
+  P1 garden   has outgoing  ✓
+  P1 library  has outgoing  ✓  (`TRUE: state` self-loop counts as outgoing — see note)
+  P1 corridor has outgoing  ✓
+  P1 study    has outgoing  ✓
+  P3 terminal always reachable  ✗  ← Counterexample #2
+  P4 mystery_solved -> clues_found >= 2  ✓  (vacuous — state unreachable)
+
+================================================================================
+Counterexample #1 — dead Success ending (`mystery_solved`)
+================================================================================
+
+  Property : CTLSPEC EF (state = mystery_solved)
+  Verdict  : FALSE
+  NuSMV trace : { entrance } (initial state — no path extends)
+
+Root cause:
+  The only transition into `mystery_solved` is the library->mystery_solved choice
+  guarded by `clues_found >= 2`. The pivot declares `clues_found : 0..3` with
+  initial 0, but the high-level model has zero `onEntry` or `Effect` updating
+  `clues_found`. NuSMV proves the guard is never satisfied, hence the
+  transition never fires, hence `mystery_solved` is dead code.
+
+Authoring intent vs implementation:
+  TEST_haunted_mansion_demo.xmi intends `clues_found` to accumulate as the
+  player explores the garden and library. The author wired the wrong stateProperty
+  index on the `onEntry` actions (//@stateProperties.0 = courage,
+  //@stateProperties.1 = perception, //@stateProperties.2 = clues_found).
+  EMF + EVL cannot detect the swap because all references are type-correct.
+  Only the model checker exposes it.
+
+Phase-8 use: this is the canonical T4 case — passes M1 (metamodel) and M2 (EVL)
+but fails verification.
+
+================================================================================
+Counterexample #2 — softlock (`garden -> library -> ∞`)
+================================================================================
+
+  Property : CTLSPEC AG EF (state = escaped | state = mystery_solved
+                            | state = captured | state = lost | state = dawn)
+  Verdict  : FALSE
+  NuSMV trace :
+    State 2.1 : entrance, ..., clues_found = 0
+    State 2.2 : garden,    courage = 3   ← entry effect fired
+              (trace truncated by NuSMV at the first state from which
+               no terminal is still reachable)
+
+Root cause:
+  From `garden`, the only outgoing transition is to `library` (unguarded).
+  From `library`, the only outgoing transition is to `mystery_solved`,
+  guarded by `clues_found >= 2`. Per Counterexample #1, that guard is
+  unsatisfiable, so the case branch never fires and NuSMV falls through
+  to the default arm `TRUE: state`, which self-loops on `library`.
+  Effective behaviour: once the player picks garden, the run is trapped
+  in library forever — no terminal reachable.
+
+Why P1 still holds:
+  P1 says `state = library -> EX TRUE`. The default `TRUE: state` arm
+  guarantees *some* next state exists (itself), so library has an outgoing
+  transition. P1 is structural well-formedness; P3 is the liveness side
+  that catches the trap.
+
+Phase-8 use: a second T4 instance, derived from the same model. Two
+defects, one model, both surfaced by one NuSMV run.
+
+================================================================================
+P5 holds despite Counterexample #1
+================================================================================
+
+  Property : CTLSPEC EF (state = escaped | state = mystery_solved)
+  Verdict  : TRUE
+
+`escaped` is reachable via entrance -> study -> dice success. The Success
+disjunction therefore still holds even though `mystery_solved` is dead.
+This shows why P5 must be a *disjunction* over Success terminals, not a
+conjunction — at least one Success path is enough.

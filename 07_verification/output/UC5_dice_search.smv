@@ -1,0 +1,57 @@
+-- ============================================================================
+-- NuSMV model generated from pivot TransitionSystem: The Hidden Note
+-- Source metamodel : story_flow_pivot.ecore
+-- Generator        : transformations/verification/templates/Pivot2SMV.egl
+-- ============================================================================
+
+MODULE main
+
+VAR
+  state : { search_study, hidden_note_found, nothing_here, left_study };
+  perception : 0..6;
+
+ASSIGN
+  init(state) := search_study;
+  init(perception) := 3;
+
+  next(state) :=
+    case
+      state = search_study : { hidden_note_found, nothing_here, left_study };
+      -- terminal / no outgoing -> self-loop
+      state = hidden_note_found : hidden_note_found;
+      -- terminal / no outgoing -> self-loop
+      state = nothing_here : nothing_here;
+      -- terminal / no outgoing -> self-loop
+      state = left_study : left_study;
+      TRUE : state;
+    esac;
+
+  next(perception) :=
+    case
+      next(state) = hidden_note_found & state != hidden_note_found & perception + 1 <= 6 : perception + 1;
+      TRUE : perception;
+    esac;
+
+
+-- ============================================================================
+-- CTL properties
+-- ============================================================================
+
+-- P2: each terminal state is reachable from the initial state.
+CTLSPEC EF (state = hidden_note_found);  -- terminal "hidden_note_found" outcome=Success
+CTLSPEC EF (state = nothing_here);  -- terminal "nothing_here" outcome=Neutral
+CTLSPEC EF (state = left_study);  -- terminal "left_study" outcome=Neutral
+
+-- P5: at least one Success ending is reachable.
+CTLSPEC EF (state = hidden_note_found);
+
+-- P1: every non-terminal state has an outgoing transition (well-formedness).
+CTLSPEC AG (state = search_study -> EX TRUE);  -- non-terminal "search_study"
+
+-- P3: from every reachable state, some terminal is still reachable
+--     (no eternal non-terminal loop).
+CTLSPEC AG EF (state = hidden_note_found | state = nothing_here | state = left_study);
+
+-- P4: locked states are only inhabited when at least one of their incoming
+--     transition guards holds (state-level invariant of the entry guard).
+-- P4: no locked states (no incoming transition has a guard); property omitted.

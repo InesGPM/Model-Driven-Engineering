@@ -1,0 +1,79 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<genmodel:GenModel xmi:version="2.0" xmlns:xmi="http://www.omg.org/XMI" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+    xmlns:ecore="http://www.eclipse.org/emf/2002/Ecore" xmlns:genmodel="http://www.eclipse.org/emf/2002/GenModel"
+    modelDirectory="/story_flow_pivot/src-gen" creationIcons="false"
+    editDirectory="/story_flow_pivot.edit/src-gen" editorDirectory="/story_flow_pivot.editor/src-gen"
+    modelPluginID="story_flow_pivot" modelName="Story_flow_pivot" rootExtendsClass="org.eclipse.emf.ecore.impl.MinimalEObjectImpl$Container"
+    codeFormatting="true" importerID="org.eclipse.emf.importer.ecore" complianceLevel="21.0"
+    copyrightFields="false" operationReflection="true" importOrganizing="true">
+  <foreignModel>story_flow_pivot.ecore</foreignModel>
+  <testsDirectory xsi:nil="true"/>
+  <genPackages prefix="Story_flow_pivot" disposableProviderFactory="true" ecorePackage="story_flow_pivot.ecore#/">
+    <genEnums typeSafeEnumCompatible="false" ecoreEnum="story_flow_pivot.ecore#//EndingOutcome">
+      <genEnumLiterals ecoreEnumLiteral="story_flow_pivot.ecore#//EndingOutcome/Success"/>
+      <genEnumLiterals ecoreEnumLiteral="story_flow_pivot.ecore#//EndingOutcome/Failure"/>
+      <genEnumLiterals ecoreEnumLiteral="story_flow_pivot.ecore#//EndingOutcome/Neutral"/>
+    </genEnums>
+    <genEnums typeSafeEnumCompatible="false" ecoreEnum="story_flow_pivot.ecore#//Operator">
+      <genEnumLiterals ecoreEnumLiteral="story_flow_pivot.ecore#//Operator/EQ"/>
+      <genEnumLiterals ecoreEnumLiteral="story_flow_pivot.ecore#//Operator/NEQ"/>
+      <genEnumLiterals ecoreEnumLiteral="story_flow_pivot.ecore#//Operator/LT"/>
+      <genEnumLiterals ecoreEnumLiteral="story_flow_pivot.ecore#//Operator/LE"/>
+      <genEnumLiterals ecoreEnumLiteral="story_flow_pivot.ecore#//Operator/GT"/>
+      <genEnumLiterals ecoreEnumLiteral="story_flow_pivot.ecore#//Operator/GE"/>
+    </genEnums>
+    <genEnums typeSafeEnumCompatible="false" ecoreEnum="story_flow_pivot.ecore#//ActionType">
+      <genEnumLiterals ecoreEnumLiteral="story_flow_pivot.ecore#//ActionType/SET"/>
+      <genEnumLiterals ecoreEnumLiteral="story_flow_pivot.ecore#//ActionType/ADD"/>
+      <genEnumLiterals ecoreEnumLiteral="story_flow_pivot.ecore#//ActionType/SUBTRACT"/>
+    </genEnums>
+    <genEnums typeSafeEnumCompatible="false" ecoreEnum="story_flow_pivot.ecore#//TransitionKind">
+      <genEnumLiterals ecoreEnumLiteral="story_flow_pivot.ecore#//TransitionKind/Deterministic"/>
+      <genEnumLiterals ecoreEnumLiteral="story_flow_pivot.ecore#//TransitionKind/DiceSuccess"/>
+      <genEnumLiterals ecoreEnumLiteral="story_flow_pivot.ecore#//TransitionKind/DiceFailure"/>
+    </genEnums>
+    <genClasses ecoreClass="story_flow_pivot.ecore#//TransitionSystem">
+      <genFeatures createChild="false" ecoreFeature="ecore:EAttribute story_flow_pivot.ecore#//TransitionSystem/name"/>
+      <genFeatures property="None" children="true" createChild="true" ecoreFeature="ecore:EReference story_flow_pivot.ecore#//TransitionSystem/states"/>
+      <genFeatures property="None" children="true" createChild="true" ecoreFeature="ecore:EReference story_flow_pivot.ecore#//TransitionSystem/transitions"/>
+      <genFeatures property="None" children="true" createChild="true" ecoreFeature="ecore:EReference story_flow_pivot.ecore#//TransitionSystem/variables"/>
+      <genFeatures notify="false" createChild="false" propertySortChoices="true" ecoreFeature="ecore:EReference story_flow_pivot.ecore#//TransitionSystem/initial"/>
+    </genClasses>
+    <genClasses ecoreClass="story_flow_pivot.ecore#//State">
+      <genFeatures createChild="false" ecoreFeature="ecore:EAttribute story_flow_pivot.ecore#//State/id"/>
+      <genFeatures createChild="false" ecoreFeature="ecore:EAttribute story_flow_pivot.ecore#//State/label"/>
+      <genFeatures createChild="false" ecoreFeature="ecore:EAttribute story_flow_pivot.ecore#//State/terminal"/>
+      <genFeatures createChild="false" ecoreFeature="ecore:EAttribute story_flow_pivot.ecore#//State/outcome"/>
+      <genFeatures property="None" children="true" createChild="true" ecoreFeature="ecore:EReference story_flow_pivot.ecore#//State/onEntry"/>
+    </genClasses>
+    <genClasses ecoreClass="story_flow_pivot.ecore#//Transition">
+      <genFeatures createChild="false" ecoreFeature="ecore:EAttribute story_flow_pivot.ecore#//Transition/label"/>
+      <genFeatures createChild="false" ecoreFeature="ecore:EAttribute story_flow_pivot.ecore#//Transition/kind"/>
+      <genFeatures notify="false" createChild="false" propertySortChoices="true" ecoreFeature="ecore:EReference story_flow_pivot.ecore#//Transition/source"/>
+      <genFeatures notify="false" createChild="false" propertySortChoices="true" ecoreFeature="ecore:EReference story_flow_pivot.ecore#//Transition/target"/>
+      <genFeatures property="None" children="true" createChild="true" ecoreFeature="ecore:EReference story_flow_pivot.ecore#//Transition/guards"/>
+      <genFeatures property="None" children="true" createChild="true" ecoreFeature="ecore:EReference story_flow_pivot.ecore#//Transition/updates"/>
+    </genClasses>
+    <genClasses image="false" ecoreClass="story_flow_pivot.ecore#//StateVar">
+      <genFeatures createChild="false" ecoreFeature="ecore:EAttribute story_flow_pivot.ecore#//StateVar/name"/>
+    </genClasses>
+    <genClasses ecoreClass="story_flow_pivot.ecore#//BoolVar">
+      <genFeatures createChild="false" ecoreFeature="ecore:EAttribute story_flow_pivot.ecore#//BoolVar/initialValue"/>
+    </genClasses>
+    <genClasses ecoreClass="story_flow_pivot.ecore#//IntVar">
+      <genFeatures createChild="false" ecoreFeature="ecore:EAttribute story_flow_pivot.ecore#//IntVar/initialValue"/>
+      <genFeatures createChild="false" ecoreFeature="ecore:EAttribute story_flow_pivot.ecore#//IntVar/min"/>
+      <genFeatures createChild="false" ecoreFeature="ecore:EAttribute story_flow_pivot.ecore#//IntVar/max"/>
+    </genClasses>
+    <genClasses ecoreClass="story_flow_pivot.ecore#//GuardAtom">
+      <genFeatures notify="false" createChild="false" propertySortChoices="true" ecoreFeature="ecore:EReference story_flow_pivot.ecore#//GuardAtom/variable"/>
+      <genFeatures createChild="false" ecoreFeature="ecore:EAttribute story_flow_pivot.ecore#//GuardAtom/operator"/>
+      <genFeatures createChild="false" ecoreFeature="ecore:EAttribute story_flow_pivot.ecore#//GuardAtom/value"/>
+    </genClasses>
+    <genClasses ecoreClass="story_flow_pivot.ecore#//Update">
+      <genFeatures notify="false" createChild="false" propertySortChoices="true" ecoreFeature="ecore:EReference story_flow_pivot.ecore#//Update/variable"/>
+      <genFeatures createChild="false" ecoreFeature="ecore:EAttribute story_flow_pivot.ecore#//Update/action"/>
+      <genFeatures createChild="false" ecoreFeature="ecore:EAttribute story_flow_pivot.ecore#//Update/value"/>
+    </genClasses>
+  </genPackages>
+</genmodel:GenModel>

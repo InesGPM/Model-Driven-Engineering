@@ -1,0 +1,158 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<ecore:EPackage xmi:version="2.0"
+    xmlns:xmi="http://www.omg.org/XMI"
+    xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+    xmlns:ecore="http://www.eclipse.org/emf/2002/Ecore"
+    name="story_flow_pivot"
+    nsURI="http://www.example.org/story_flow_pivot"
+    nsPrefix="story_flow_pivot">
+
+  <!-- ============================================================ -->
+  <!-- Enumerations (mirror high-level for traceability)            -->
+  <!-- ============================================================ -->
+
+  <eClassifiers xsi:type="ecore:EEnum" name="EndingOutcome">
+    <eLiterals name="Success"/>
+    <eLiterals name="Failure" value="1"/>
+    <eLiterals name="Neutral" value="2"/>
+  </eClassifiers>
+
+  <eClassifiers xsi:type="ecore:EEnum" name="Operator">
+    <eLiterals name="EQ"/>
+    <eLiterals name="NEQ" value="1"/>
+    <eLiterals name="LT"  value="2"/>
+    <eLiterals name="LE"  value="3"/>
+    <eLiterals name="GT"  value="4"/>
+    <eLiterals name="GE"  value="5"/>
+  </eClassifiers>
+
+  <eClassifiers xsi:type="ecore:EEnum" name="ActionType">
+    <eLiterals name="SET"/>
+    <eLiterals name="ADD"      value="1"/>
+    <eLiterals name="SUBTRACT" value="2"/>
+  </eClassifiers>
+
+  <eClassifiers xsi:type="ecore:EEnum" name="TransitionKind">
+    <eLiterals name="Deterministic"/>
+    <eLiterals name="DiceSuccess" value="1"/>
+    <eLiterals name="DiceFailure" value="2"/>
+  </eClassifiers>
+
+  <!-- ============================================================ -->
+  <!-- Root: TransitionSystem                                       -->
+  <!-- ============================================================ -->
+
+  <eClassifiers xsi:type="ecore:EClass" name="TransitionSystem">
+    <eStructuralFeatures xsi:type="ecore:EAttribute" name="name"
+        lowerBound="1"
+        eType="ecore:EDataType http://www.eclipse.org/emf/2002/Ecore#//EString"/>
+    <eStructuralFeatures xsi:type="ecore:EReference" name="states"
+        lowerBound="1" upperBound="-1" containment="true"
+        eType="#//State"/>
+    <eStructuralFeatures xsi:type="ecore:EReference" name="transitions"
+        upperBound="-1" containment="true"
+        eType="#//Transition"/>
+    <eStructuralFeatures xsi:type="ecore:EReference" name="variables"
+        upperBound="-1" containment="true"
+        eType="#//StateVar"/>
+    <eStructuralFeatures xsi:type="ecore:EReference" name="initial"
+        lowerBound="1" eType="#//State"/>
+  </eClassifiers>
+
+  <!-- ============================================================ -->
+  <!-- States                                                       -->
+  <!-- ============================================================ -->
+
+  <eClassifiers xsi:type="ecore:EClass" name="State">
+    <eStructuralFeatures xsi:type="ecore:EAttribute" name="id"
+        lowerBound="1" iD="true"
+        eType="ecore:EDataType http://www.eclipse.org/emf/2002/Ecore#//EString"/>
+    <eStructuralFeatures xsi:type="ecore:EAttribute" name="label"
+        eType="ecore:EDataType http://www.eclipse.org/emf/2002/Ecore#//EString"/>
+    <eStructuralFeatures xsi:type="ecore:EAttribute" name="terminal"
+        lowerBound="1"
+        eType="ecore:EDataType http://www.eclipse.org/emf/2002/Ecore#//EBoolean"/>
+    <eStructuralFeatures xsi:type="ecore:EAttribute" name="outcome"
+        unsettable="true"
+        eType="#//EndingOutcome"/>
+    <eStructuralFeatures xsi:type="ecore:EReference" name="onEntry"
+        upperBound="-1" containment="true"
+        eType="#//Update"/>
+  </eClassifiers>
+
+  <!-- ============================================================ -->
+  <!-- Transitions                                                  -->
+  <!-- ============================================================ -->
+
+  <eClassifiers xsi:type="ecore:EClass" name="Transition">
+    <eStructuralFeatures xsi:type="ecore:EAttribute" name="label"
+        eType="ecore:EDataType http://www.eclipse.org/emf/2002/Ecore#//EString"/>
+    <eStructuralFeatures xsi:type="ecore:EAttribute" name="kind"
+        lowerBound="1" eType="#//TransitionKind"/>
+    <eStructuralFeatures xsi:type="ecore:EReference" name="source"
+        lowerBound="1" eType="#//State"/>
+    <eStructuralFeatures xsi:type="ecore:EReference" name="target"
+        lowerBound="1" eType="#//State"/>
+    <eStructuralFeatures xsi:type="ecore:EReference" name="guards"
+        upperBound="-1" containment="true"
+        eType="#//GuardAtom"/>
+    <eStructuralFeatures xsi:type="ecore:EReference" name="updates"
+        upperBound="-1" containment="true"
+        eType="#//Update"/>
+  </eClassifiers>
+
+  <!-- ============================================================ -->
+  <!-- Variables                                                    -->
+  <!-- ============================================================ -->
+
+  <eClassifiers xsi:type="ecore:EClass" name="StateVar" abstract="true">
+    <eStructuralFeatures xsi:type="ecore:EAttribute" name="name"
+        lowerBound="1" iD="true"
+        eType="ecore:EDataType http://www.eclipse.org/emf/2002/Ecore#//EString"/>
+  </eClassifiers>
+
+  <eClassifiers xsi:type="ecore:EClass" name="BoolVar"
+      eSuperTypes="#//StateVar">
+    <eStructuralFeatures xsi:type="ecore:EAttribute" name="initialValue"
+        lowerBound="1"
+        eType="ecore:EDataType http://www.eclipse.org/emf/2002/Ecore#//EBoolean"/>
+  </eClassifiers>
+
+  <eClassifiers xsi:type="ecore:EClass" name="IntVar"
+      eSuperTypes="#//StateVar">
+    <eStructuralFeatures xsi:type="ecore:EAttribute" name="initialValue"
+        lowerBound="1"
+        eType="ecore:EDataType http://www.eclipse.org/emf/2002/Ecore#//EInt"/>
+    <eStructuralFeatures xsi:type="ecore:EAttribute" name="min"
+        lowerBound="1"
+        eType="ecore:EDataType http://www.eclipse.org/emf/2002/Ecore#//EInt"/>
+    <eStructuralFeatures xsi:type="ecore:EAttribute" name="max"
+        lowerBound="1"
+        eType="ecore:EDataType http://www.eclipse.org/emf/2002/Ecore#//EInt"/>
+  </eClassifiers>
+
+  <!-- ============================================================ -->
+  <!-- Guards and Updates                                           -->
+  <!-- ============================================================ -->
+
+  <eClassifiers xsi:type="ecore:EClass" name="GuardAtom">
+    <eStructuralFeatures xsi:type="ecore:EReference" name="variable"
+        lowerBound="1" eType="#//StateVar"/>
+    <eStructuralFeatures xsi:type="ecore:EAttribute" name="operator"
+        lowerBound="1" eType="#//Operator"/>
+    <eStructuralFeatures xsi:type="ecore:EAttribute" name="value"
+        lowerBound="1"
+        eType="ecore:EDataType http://www.eclipse.org/emf/2002/Ecore#//EString"/>
+  </eClassifiers>
+
+  <eClassifiers xsi:type="ecore:EClass" name="Update">
+    <eStructuralFeatures xsi:type="ecore:EReference" name="variable"
+        lowerBound="1" eType="#//StateVar"/>
+    <eStructuralFeatures xsi:type="ecore:EAttribute" name="action"
+        lowerBound="1" eType="#//ActionType"/>
+    <eStructuralFeatures xsi:type="ecore:EAttribute" name="value"
+        lowerBound="1"
+        eType="ecore:EDataType http://www.eclipse.org/emf/2002/Ecore#//EString"/>
+  </eClassifiers>
+
+</ecore:EPackage>

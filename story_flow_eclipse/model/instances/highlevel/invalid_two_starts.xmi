@@ -1,0 +1,36 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<story_flow_dsl:Story
+    xmi:version="2.0"
+    xmlns:xmi="http://www.omg.org/XMI"
+    xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+    xmlns:story_flow_dsl="http://www.example.org/story_flow_dsl"
+    xsi:schemaLocation="http://www.example.org/story_flow_dsl ../../story_flow_dsl.ecore"
+    title="Invalid Two Starts"
+    author="StoryFlowDSL Test"
+    description="Invalid model with two StartScenes.">
+
+  <characters name="Hero" type="Protagonist"/>
+
+  <chapters name="Main" order="0">
+    <scenes xsi:type="story_flow_dsl:StartScene"
+        id="start_one"
+        title="Start One"
+        text="This is the first start scene.">
+      <choices text="Go to ending" target="//@chapters.0/@scenes.2"/>
+    </scenes>
+
+    <scenes xsi:type="story_flow_dsl:StartScene"
+        id="start_two"
+        title="Start Two"
+        text="This is the second start scene.">
+      <choices text="Go to ending" target="//@chapters.0/@scenes.2"/>
+    </scenes>
+
+    <scenes xsi:type="story_flow_dsl:EndScene"
+        id="success_end"
+        title="Success Ending"
+        text="The story ends successfully."
+        outcome="Success"/>
+  </chapters>
+
+</story_flow_dsl:Story>

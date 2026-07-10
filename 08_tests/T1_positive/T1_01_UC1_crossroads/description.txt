@@ -1,0 +1,36 @@
+T1_01 -- UC1 The Crossroads
+===========================
+Category : T1 Positive (>=3 required)
+
+Canonical artefacts
+-------------------
+  High-level model : 02_metamodels/instances/highlevel/UC1_crossroads.xmi
+  Pivot model      : 02_metamodels/instances/pivot/UC1_crossroads.xmi
+  NuSMV (.smv)     : 07_verification/output/UC1_crossroads.smv
+  NuSMV stdout     : 07_verification/runs/UC1_crossroads.run.txt
+  HTML runner      : 06_egl/output/UC1_crossroads/index.html
+
+What it tests
+-------------
+Minimal branching story (3 scenes, 2 choices, no state). Smoke-tests the
+end-to-end pipeline.
+
+Pipeline coverage
+-----------------
+  M1 (Ecore validator) : VALID
+  M2 (EVL)             : 0 violations
+  ETL -> pivot         : 3 states, 2 transitions
+  EGX -> NuSMV         : 5 CTLSPECs
+  NuSMV                : 5/5 PASS (P1, P2x2, P3, P5)
+  EGL -> HTML runner   : playable
+
+Files in this folder (per spec §6.1)
+------------------------------------
+  UC1_crossroads.xmi            model (high-level, copy of canonical)
+  description.txt               this file
+  nusmv.run.txt                 NuSMV stdout (tool output evidence)
+  evidence/01_EMF.png           M1 OK
+  evidence/02_EVL.png           M2 OK
+  evidence/04_NUSMV.png         NuSMV verdict
+  evidence/04_NUSMV_LOGS.png    NuSMV stdout (rendered)
+  evidence/05_EGL.png           HTML runner

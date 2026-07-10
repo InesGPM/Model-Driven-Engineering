@@ -1,0 +1,56 @@
+-- ============================================================================
+-- NuSMV model generated from pivot TransitionSystem: Market Day
+-- Source metamodel : story_flow_pivot.ecore
+-- Generator        : transformations/verification/templates/Pivot2SMV.egl
+-- ============================================================================
+
+MODULE main
+
+VAR
+  state : { square, stall, leave_with_purchase, exit_market };
+  gold : 0..3;
+
+ASSIGN
+  init(state) := square;
+  init(gold) := 0;
+
+  next(state) :=
+    case
+      state = square : { stall, exit_market };
+      state = stall & gold >= 1 : leave_with_purchase;
+      -- terminal / no outgoing -> self-loop
+      state = leave_with_purchase : leave_with_purchase;
+      -- terminal / no outgoing -> self-loop
+      state = exit_market : exit_market;
+      TRUE : state;
+    esac;
+
+  next(gold) :=
+    case
+      next(state) = stall & state != stall & gold + 1 <= 3 : gold + 1;
+      TRUE : gold;
+    esac;
+
+
+-- ============================================================================
+-- CTL properties
+-- ============================================================================
+
+-- P2: each terminal state is reachable from the initial state.
+CTLSPEC EF (state = leave_with_purchase);  -- terminal "leave_with_purchase" outcome=Success
+CTLSPEC EF (state = exit_market);  -- terminal "exit_market" outcome=Neutral
+
+-- P5: at least one Success ending is reachable.
+CTLSPEC EF (state = leave_with_purchase);
+
+-- P1: every non-terminal state has an outgoing transition (well-formedness).
+CTLSPEC AG (state = square -> EX TRUE);  -- non-terminal "square"
+CTLSPEC AG (state = stall -> EX TRUE);  -- non-terminal "stall"
+
+-- P3: from every reachable state, some terminal is still reachable
+--     (no eternal non-terminal loop).
+CTLSPEC AG EF (state = leave_with_purchase | state = exit_market);
+
+-- P4: locked states are only inhabited when at least one of their incoming
+--     transition guards holds (state-level invariant of the entry guard).
+CTLSPEC AG (state = leave_with_purchase -> (gold >= 1));  -- locked "leave_with_purchase"

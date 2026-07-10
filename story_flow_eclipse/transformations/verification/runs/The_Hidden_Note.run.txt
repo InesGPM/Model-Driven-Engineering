@@ -1,0 +1,27 @@
+$ NuSMV story_flow_eclipse/transformations/verification/output/The\ Hidden\ Note.smv
+*** This is NuSMV 2.7.1 (compiled on Mon Sep 29 15:48:16 2025)
+*** Enabled addons are: compass
+
+-- specification EF state = hidden_note_found  is true
+-- specification EF state = nothing_here  is true
+-- specification EF state = left_study  is true
+-- specification EF state = hidden_note_found  is true
+-- specification AG (state = search_study -> EX TRUE)  is true
+-- specification AG (EF ((state = hidden_note_found | state = nothing_here) | state = left_study))  is true
+
+Result: 6/6 PASS.
+
+Mapping:
+- P2 hidden_note_found reachable  ✓
+- P2 nothing_here       reachable  ✓
+- P2 left_study         reachable  ✓
+- P5 Success terminal (hidden_note_found) reachable  ✓
+- P1 search_study has outgoing transition  ✓
+- P3 terminal always reachable             ✓
+- P4 not emitted (no locked states).
+
+Notes:
+- Dice-success and dice-failure transitions collapse into a non-deterministic
+  set on `search_study`'s outgoing branch (`{ hidden_note_found, nothing_here, left_study }`).
+  This is the baseline non-determinism encoding (decision P1=a).
+- `perception` 0..6 saturates at 6 via the bounds guard; entry-only update.

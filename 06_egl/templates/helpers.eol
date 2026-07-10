@@ -1,0 +1,58 @@
+// =============================================================================
+// Primitive helpers for StoryFlowDSL EGL templates.
+//
+// Scope: pure string escapers + tiny typed accessors. All structural rendering
+// (loops, conditionals, layout) lives in story.js.egl / index.egl.
+// =============================================================================
+
+operation htmlEsc(s : String) : String {
+    if (not s.isDefined()) { return ""; }
+    var t : String = s;
+    t = t.replace("&", "&amp;");
+    t = t.replace("<", "&lt;");
+    t = t.replace(">", "&gt;");
+    t = t.replace("\"", "&quot;");
+    t = t.replace("'", "&#39;");
+    return t;
+}
+
+operation jsonEsc(s : String) : String {
+    if (not s.isDefined()) { return "null"; }
+    var t : String = s;
+    var out : String = "\"";
+    var i : Integer = 0;
+    while (i < t.length()) {
+        var ch : String = t.substring(i, i + 1);
+        if      (ch = "\\") { out = out + "\\\\"; }
+        else if (ch = "\"") { out = out + "\\\""; }
+        else if (ch = "\n") { out = out + "\\n"; }
+        else if (ch = "\r") { out = out + "\\r"; }
+        else if (ch = "\t") { out = out + "\\t"; }
+        else                { out = out + ch; }
+        i = i + 1;
+    }
+    return out + "\"";
+}
+
+operation varKind(v) : String {
+    if (v.isKindOf(BoolVar)) { return "bool"; }
+    return "int";
+}
+
+operation initValStr(v) : String {
+    if (v.isKindOf(BoolVar)) {
+        if (v.initialValue) { return "true"; }
+        return "false";
+    }
+    return v.initialValue.asString();
+}
+
+// Outcome accessor — uses EMF reflection so EMF's first-literal default does
+// not silently surface as "Success" for terminal states the author left blank.
+// EObject.eIsSet takes an EStructuralFeature, not a String; the feature lookup
+// is delegated to the runtime EClass.
+operation hasOutcome(s) : Boolean {
+    if (not s.terminal) { return false; }
+    var f = s.eClass().getEStructuralFeature("outcome");
+    return s.eIsSet(f);
+}

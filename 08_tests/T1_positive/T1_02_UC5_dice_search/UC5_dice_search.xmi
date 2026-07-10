@@ -1,0 +1,18 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<story_flow_dsl:Story xmi:version="2.0" xmlns:xmi="http://www.omg.org/XMI" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xmlns:story_flow_dsl="http://www.example.org/story_flow_dsl" xsi:schemaLocation="http://www.example.org/story_flow_dsl ../../story_flow_dsl.ecore" title="The Hidden Note" author="Demo" description="A skill-biased search: the detective examines a dim study, hoping perception will reveal a clue.">
+  <chapters name="Main">
+    <scenes xsi:type="story_flow_dsl:StartScene" id="search_study" title="Search the Study" text="Dust motes drift in the lamplight. Leather-bound volumes line the walls; the desk is a chaos of papers." speaker="//@characters.0">
+      <choices text="Perception the bookshelf DC" target="hidden_note_found">
+        <dice sides="20" diceCount="1" difficulty="12" operator="GE" modifiedBy="//@stateProperties.0" failureTarget="nothing_here"/>
+      </choices>
+      <choices text="Leave the study" target="left_study"/>
+    </scenes>
+    <scenes xsi:type="story_flow_dsl:EndScene" id="hidden_note_found" title="A Hidden Note" text="Behind the leather-bound volumes, a folded slip of paper. The handwriting is unmistakable." outcome="Success">
+      <onEntry action="ADD" value="1" modifies="//@stateProperties.0"/>
+    </scenes>
+    <scenes xsi:type="story_flow_dsl:EndScene" id="nothing_here" title="Nothing Useful" text="Hours pass. You find only dust and accounting ledgers. Nothing of substance." outcome="Neutral"/>
+    <scenes xsi:type="story_flow_dsl:EndScene" id="left_study" title="Left the Study" text="You step out empty-handed. Perhaps another day." outcome="Neutral"/>
+  </chapters>
+  <characters name="Detective" description="A weary investigator with a sharp eye."/>
+  <stateProperties xsi:type="story_flow_dsl:Ability" name="perception" initialValue="3" max="6"/>
+</story_flow_dsl:Story>

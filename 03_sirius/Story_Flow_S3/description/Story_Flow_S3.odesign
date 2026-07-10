@@ -1,0 +1,417 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<description:Group xmi:version="2.0" xmlns:xmi="http://www.omg.org/XMI" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xmlns:description="http://www.eclipse.org/sirius/description/1.1.0" xmlns:description_1="http://www.eclipse.org/sirius/diagram/description/1.1.0" xmlns:style="http://www.eclipse.org/sirius/diagram/description/style/1.1.0" xmlns:tool="http://www.eclipse.org/sirius/diagram/description/tool/1.1.0" xmlns:tool_1="http://www.eclipse.org/sirius/description/tool/1.1.0" name="Story_Flow_S3" version="12.0.0.2017041100">
+  <ownedViewpoints name="storyflow" label="StoryFlow" modelFileExtension="xmi">
+    <ownedRepresentations xsi:type="description_1:DiagramDescription" name="StoryFlowDiagram" label="StoryFlow Diagram" domainClass="story_flow_dsl::Story" enablePopupBars="true">
+      <metamodel href="../../story_flow_dsl/model/story_flow_dsl.ecore#/"/>
+      <defaultLayer name="Default" label="Default">
+
+        <!-- ═══ Story-level nodes (outside chapter) ═══ -->
+
+        <nodeMappings name="CharacterNode" label="aql:'Character: ' + self.name" semanticCandidatesExpression="feature:characters" domainClass="story_flow_dsl::Character">
+          <style xsi:type="style:SquareDescription" labelSize="12" labelExpression="aql:'Character: ' + self.name" labelPosition="node" showIcon="true" iconPath="/Story_Flow_S3/icons/magician.png" resizeKind="NSEW" width="9" height="3">
+            <borderColor xsi:type="description:SystemColor" href="environment:/viewpoint#//@systemColors/@entries[name='black']"/>
+            <labelColor xsi:type="description:SystemColor" href="environment:/viewpoint#//@systemColors/@entries[name='black']"/>
+            <color xsi:type="description:SystemColor" href="environment:/viewpoint#//@systemColors/@entries[name='light_green']"/>
+          </style>
+        </nodeMappings>
+
+        <nodeMappings name="VariableNode" label="aql:'Var: ' + self.name" semanticCandidatesExpression="aql:self.stateProperties->filter(story_flow_dsl::Variable)" domainClass="story_flow_dsl::Variable">
+          <style xsi:type="style:SquareDescription" labelSize="12" labelExpression="aql:'Var: ' + self.name" labelPosition="node" showIcon="true" iconPath="/Story_Flow_S3/icons/panel.png" resizeKind="NSEW" width="8" height="3">
+            <borderColor xsi:type="description:SystemColor" href="environment:/viewpoint#//@systemColors/@entries[name='black']"/>
+            <labelColor xsi:type="description:SystemColor" href="environment:/viewpoint#//@systemColors/@entries[name='black']"/>
+            <color xsi:type="description:SystemColor" href="environment:/viewpoint#//@systemColors/@entries[name='yellow']"/>
+          </style>
+        </nodeMappings>
+
+        <nodeMappings name="AbilityNode" label="aql:'Ability: ' + self.name" semanticCandidatesExpression="aql:self.stateProperties->filter(story_flow_dsl::Ability)" domainClass="story_flow_dsl::Ability">
+          <style xsi:type="style:SquareDescription" labelSize="12" labelExpression="aql:'Ability: ' + self.name" labelPosition="node" showIcon="true" iconPath="/Story_Flow_S3/icons/skill.png" resizeKind="NSEW" width="9" height="3">
+            <borderColor xsi:type="description:SystemColor" href="environment:/viewpoint#//@systemColors/@entries[name='black']"/>
+            <labelColor xsi:type="description:SystemColor" href="environment:/viewpoint#//@systemColors/@entries[name='black']"/>
+            <color xsi:type="description:SystemColor" href="environment:/viewpoint#//@systemColors/@entries[name='light_purple']"/>
+          </style>
+        </nodeMappings>
+
+        <nodeMappings name="ItemNode" label="aql:'Item: ' + self.name" semanticCandidatesExpression="aql:self.stateProperties->filter(story_flow_dsl::Item)" domainClass="story_flow_dsl::Item">
+          <style xsi:type="style:SquareDescription" labelSize="12" labelExpression="aql:'Item: ' + self.name" labelPosition="node" showIcon="true" iconPath="/Story_Flow_S3/icons/key.png" resizeKind="NSEW" width="8" height="3">
+            <borderColor xsi:type="description:SystemColor" href="environment:/viewpoint#//@systemColors/@entries[name='black']"/>
+            <labelColor xsi:type="description:SystemColor" href="environment:/viewpoint#//@systemColors/@entries[name='black']"/>
+            <color xsi:type="description:SystemColor" href="environment:/viewpoint#//@systemColors/@entries[name='light_red']"/>
+          </style>
+        </nodeMappings>
+
+        <!-- ═══ Edge mappings (now target SceneContainer) ═══ -->
+
+        <edgeMappings name="ChoiceEdge"
+            semanticCandidatesExpression="aql:self.eAllContents()->filter(story_flow_dsl::Choice)->select(c | c.conditions->isEmpty())"
+            sourceMapping="//@ownedViewpoints[name='storyflow']/@ownedRepresentations[name='StoryFlowDiagram']/@defaultLayer/@containerMappings[name='ChapterContainer']/@subContainerMappings[name='SceneContainer']"
+            targetMapping="//@ownedViewpoints[name='storyflow']/@ownedRepresentations[name='StoryFlowDiagram']/@defaultLayer/@containerMappings[name='ChapterContainer']/@subContainerMappings[name='SceneContainer']"
+            targetFinderExpression="feature:target"
+            sourceFinderExpression="aql:self.eContainer()"
+            domainClass="story_flow_dsl::Choice"
+            useDomainElement="true">
+          <style sizeComputationExpression="2">
+            <strokeColor xsi:type="description:SystemColor" href="environment:/viewpoint#//@systemColors/@entries[name='dark_chocolate']"/>
+            <centerLabelStyleDescription labelSize="12" labelExpression="aql:self.text">
+              <labelColor xsi:type="description:SystemColor" href="environment:/viewpoint#//@systemColors/@entries[name='black']"/>
+            </centerLabelStyleDescription>
+          </style>
+          <conditionnalStyles predicateExpression="aql:self.dice &lt;> null">
+            <style sizeComputationExpression="2" lineStyle="dash">
+              <strokeColor xsi:type="description:SystemColor" href="environment:/viewpoint#//@systemColors/@entries[name='dark_green']"/>
+              <centerLabelStyleDescription labelSize="12" labelExpression="aql:'[SUCCESS] ' + self.text">
+                <labelColor xsi:type="description:SystemColor" href="environment:/viewpoint#//@systemColors/@entries[name='dark_green']"/>
+              </centerLabelStyleDescription>
+            </style>
+          </conditionnalStyles>
+        </edgeMappings>
+
+        <edgeMappings name="ConditionEdge"
+            semanticCandidatesExpression="aql:self.eAllContents()->filter(story_flow_dsl::Condition)"
+            sourceMapping="//@ownedViewpoints[name='storyflow']/@ownedRepresentations[name='StoryFlowDiagram']/@defaultLayer/@containerMappings[name='ChapterContainer']/@subContainerMappings[name='SceneContainer']"
+            targetMapping="//@ownedViewpoints[name='storyflow']/@ownedRepresentations[name='StoryFlowDiagram']/@defaultLayer/@containerMappings[name='ChapterContainer']/@subContainerMappings[name='SceneContainer']"
+            targetFinderExpression="aql:self.eContainer().target"
+            sourceFinderExpression="aql:self.eContainer().eContainer()"
+            domainClass="story_flow_dsl::Condition"
+            useDomainElement="true">
+          <style sizeComputationExpression="2" lineStyle="dash">
+            <strokeColor xsi:type="description:SystemColor" href="environment:/viewpoint#//@systemColors/@entries[name='purple']"/>
+            <centerLabelStyleDescription labelSize="12" labelExpression="aql:'[if] ' + (if self.checks &lt;> null then self.checks.name else '?' endif) + ' ' + self.operator.toString() + ' ' + self.value + ' | ' + self.eContainer().text">
+              <labelColor xsi:type="description:SystemColor" href="environment:/viewpoint#//@systemColors/@entries[name='purple']"/>
+            </centerLabelStyleDescription>
+          </style>
+          <labelDirectEdit inputLabelExpression="aql:self.eContainer().text">
+            <mask value="{0}"/>
+            <initialOperation>
+              <firstModelOperations xsi:type="tool_1:ChangeContext" browseExpression="aql:self.eContainer()">
+                <subModelOperations xsi:type="tool_1:SetValue" featureName="text" valueExpression="var:0"/>
+              </firstModelOperations>
+            </initialOperation>
+          </labelDirectEdit>
+        </edgeMappings>
+
+        <edgeMappings name="DiceFailureEdge"
+            label="aql:'[FAIL] ' + self.eContainer().text"
+            semanticCandidatesExpression="aql:self.eAllContents()->filter(story_flow_dsl::DiceCheck)"
+            sourceMapping="//@ownedViewpoints[name='storyflow']/@ownedRepresentations[name='StoryFlowDiagram']/@defaultLayer/@containerMappings[name='ChapterContainer']/@subContainerMappings[name='SceneContainer']"
+            targetMapping="//@ownedViewpoints[name='storyflow']/@ownedRepresentations[name='StoryFlowDiagram']/@defaultLayer/@containerMappings[name='ChapterContainer']/@subContainerMappings[name='SceneContainer']"
+            targetFinderExpression="feature:failureTarget"
+            sourceFinderExpression="aql:self.eContainer().eContainer()"
+            domainClass="story_flow_dsl::DiceCheck"
+            useDomainElement="true">
+          <style sizeComputationExpression="2" lineStyle="dash">
+            <strokeColor xsi:type="description:SystemColor" href="environment:/viewpoint#//@systemColors/@entries[name='red']"/>
+            <centerLabelStyleDescription labelSize="11" labelExpression="aql:'[FAIL] ' + self.eContainer().text">
+              <labelColor xsi:type="description:SystemColor" href="environment:/viewpoint#//@systemColors/@entries[name='red']"/>
+            </centerLabelStyleDescription>
+          </style>
+        </edgeMappings>
+
+        <!-- ═══ Chapter container ═══ -->
+
+        <containerMappings name="ChapterContainer" label="feature:name" semanticCandidatesExpression="feature:chapters" domainClass="story_flow_dsl::Chapter">
+
+          <!-- Scene as subContainerMapping — EffectNode lives inside it -->
+          <subContainerMappings name="SceneContainer"
+              label="aql:self.title + if self.onEntry->notEmpty() then ' [fx]' else '' endif"
+              semanticCandidatesExpression="aql:self.scenes"
+              domainClass="story_flow_dsl::Scene">
+
+            <!-- EffectNode: now nested inside its Scene -->
+            <subNodeMappings name="EffectNode"
+                label="aql:'[fx] ' + self.action.toString() + ' ' + (if self.modifies &lt;> null then self.modifies.name else '?' endif) + '=' + self.value"
+                semanticCandidatesExpression="feature:onEntry"
+                domainClass="story_flow_dsl::Effect">
+              <style xsi:type="style:SquareDescription" borderSizeComputationExpression="2" labelSize="10"
+                  labelExpression="aql:'[fx] ' + self.action.toString() + ' ' + (if self.modifies &lt;> null then self.modifies.name else '?' endif) + '=' + self.value"
+                  labelPosition="node" resizeKind="NSEW" width="9" height="2">
+                <borderColor xsi:type="description:SystemColor" href="environment:/viewpoint#//@systemColors/@entries[name='dark_chocolate']"/>
+                <labelColor xsi:type="description:SystemColor" href="environment:/viewpoint#//@systemColors/@entries[name='dark_chocolate']"/>
+                <color xsi:type="description:SystemColor" href="environment:/viewpoint#//@systemColors/@entries[name='light_yellow']"/>
+              </style>
+            </subNodeMappings>
+
+            <!-- Default style: regular Scene = light blue -->
+            <style xsi:type="style:FlatContainerStyleDescription" borderSizeComputationExpression="1" labelSize="12"
+                labelExpression="aql:self.title + if self.onEntry->notEmpty() then ' [fx]' else '' endif">
+              <borderColor xsi:type="description:SystemColor" href="environment:/viewpoint#//@systemColors/@entries[name='black']"/>
+              <labelColor xsi:type="description:SystemColor" href="environment:/viewpoint#//@systemColors/@entries[name='black']"/>
+              <backgroundColor xsi:type="description:SystemColor" href="environment:/viewpoint#//@systemColors/@entries[name='light_blue']"/>
+              <foregroundColor xsi:type="description:SystemColor" href="environment:/viewpoint#//@systemColors/@entries[name='light_blue']"/>
+            </style>
+
+            <!-- StartScene = light yellow -->
+            <conditionnalStyles predicateExpression="aql:self.oclIsKindOf(story_flow_dsl::StartScene)">
+              <style xsi:type="style:FlatContainerStyleDescription" borderSizeComputationExpression="2" labelSize="12"
+                  labelExpression="aql:self.title + if self.onEntry->notEmpty() then ' [fx]' else '' endif">
+                <borderColor xsi:type="description:SystemColor" href="environment:/viewpoint#//@systemColors/@entries[name='black']"/>
+                <labelColor xsi:type="description:SystemColor" href="environment:/viewpoint#//@systemColors/@entries[name='black']"/>
+                <backgroundColor xsi:type="description:SystemColor" href="environment:/viewpoint#//@systemColors/@entries[name='light_yellow']"/>
+                <foregroundColor xsi:type="description:SystemColor" href="environment:/viewpoint#//@systemColors/@entries[name='light_yellow']"/>
+              </style>
+            </conditionnalStyles>
+
+            <!-- EndScene Success = dark green, white label -->
+            <conditionnalStyles predicateExpression="aql:self.oclIsKindOf(story_flow_dsl::EndScene) and self.outcome = story_flow_dsl::EndingOutcome::Success">
+              <style xsi:type="style:FlatContainerStyleDescription" borderSizeComputationExpression="2" labelSize="12"
+                  labelExpression="aql:self.title">
+                <borderColor xsi:type="description:SystemColor" href="environment:/viewpoint#//@systemColors/@entries[name='black']"/>
+                <labelColor xsi:type="description:SystemColor" href="environment:/viewpoint#//@systemColors/@entries[name='white']"/>
+                <backgroundColor xsi:type="description:SystemColor" href="environment:/viewpoint#//@systemColors/@entries[name='dark_green']"/>
+                <foregroundColor xsi:type="description:SystemColor" href="environment:/viewpoint#//@systemColors/@entries[name='dark_green']"/>
+              </style>
+            </conditionnalStyles>
+
+            <!-- EndScene Failure = red, white label -->
+            <conditionnalStyles predicateExpression="aql:self.oclIsKindOf(story_flow_dsl::EndScene) and self.outcome = story_flow_dsl::EndingOutcome::Failure">
+              <style xsi:type="style:FlatContainerStyleDescription" borderSizeComputationExpression="2" labelSize="12"
+                  labelExpression="aql:self.title">
+                <borderColor xsi:type="description:SystemColor" href="environment:/viewpoint#//@systemColors/@entries[name='black']"/>
+                <labelColor xsi:type="description:SystemColor" href="environment:/viewpoint#//@systemColors/@entries[name='white']"/>
+                <backgroundColor xsi:type="description:SystemColor" href="environment:/viewpoint#//@systemColors/@entries[name='red']"/>
+                <foregroundColor xsi:type="description:SystemColor" href="environment:/viewpoint#//@systemColors/@entries[name='red']"/>
+              </style>
+            </conditionnalStyles>
+
+            <!-- EndScene Neutral = orange (catch-all) -->
+            <conditionnalStyles predicateExpression="aql:self.oclIsKindOf(story_flow_dsl::EndScene)">
+              <style xsi:type="style:FlatContainerStyleDescription" borderSizeComputationExpression="2" labelSize="12"
+                  labelExpression="aql:self.title">
+                <borderColor xsi:type="description:SystemColor" href="environment:/viewpoint#//@systemColors/@entries[name='black']"/>
+                <labelColor xsi:type="description:SystemColor" href="environment:/viewpoint#//@systemColors/@entries[name='black']"/>
+                <backgroundColor xsi:type="description:SystemColor" href="environment:/viewpoint#//@systemColors/@entries[name='orange']"/>
+                <foregroundColor xsi:type="description:SystemColor" href="environment:/viewpoint#//@systemColors/@entries[name='orange']"/>
+              </style>
+            </conditionnalStyles>
+
+          </subContainerMappings>
+
+          <!-- Chapter container style -->
+          <style xsi:type="style:FlatContainerStyleDescription" borderSizeComputationExpression="1" labelSize="12" labelExpression="aql:'Chapter: ' + self.name">
+            <borderColor xsi:type="description:SystemColor" href="environment:/viewpoint#//@systemColors/@entries[name='black']"/>
+            <labelColor xsi:type="description:SystemColor" href="environment:/viewpoint#//@systemColors/@entries[name='black']"/>
+            <backgroundColor xsi:type="description:SystemColor" href="environment:/viewpoint#//@systemColors/@entries[name='light_gray']"/>
+            <foregroundColor xsi:type="description:SystemColor" href="environment:/viewpoint#//@systemColors/@entries[name='light_gray']"/>
+          </style>
+        </containerMappings>
+
+        <!-- ═══ Palette tools ═══ -->
+
+        <toolSections name="StoryFlowTools" label="StoryFlow Tools">
+
+          <ownedTools xsi:type="tool:ContainerCreationDescription" name="CreateChapter" label="Chapter"
+              containerMappings="//@ownedViewpoints[name='storyflow']/@ownedRepresentations[name='StoryFlowDiagram']/@defaultLayer/@containerMappings[name='ChapterContainer']">
+            <variable name="container"/>
+            <viewVariable name="containerView"/>
+            <initialOperation>
+              <firstModelOperations xsi:type="tool_1:ChangeContext" browseExpression="var:container">
+                <subModelOperations xsi:type="tool_1:CreateInstance" typeName="story_flow_dsl::Chapter" referenceName="chapters">
+                  <subModelOperations xsi:type="tool_1:SetValue" featureName="order" valueExpression="aql:1"/>
+                  <subModelOperations xsi:type="tool_1:SetValue" featureName="name" valueExpression="aql:'New Chapter'"/>
+                </subModelOperations>
+              </firstModelOperations>
+            </initialOperation>
+          </ownedTools>
+
+          <ownedTools xsi:type="tool:ContainerCreationDescription" name="CreateStartScene" label="Start Scene"
+              containerMappings="//@ownedViewpoints[name='storyflow']/@ownedRepresentations[name='StoryFlowDiagram']/@defaultLayer/@containerMappings[name='ChapterContainer']/@subContainerMappings[name='SceneContainer']">
+            <variable name="container"/>
+            <viewVariable name="containerView"/>
+            <initialOperation>
+              <firstModelOperations xsi:type="tool_1:ChangeContext" browseExpression="var:container">
+                <subModelOperations xsi:type="tool_1:CreateInstance" typeName="story_flow_dsl::StartScene" referenceName="scenes">
+                  <subModelOperations xsi:type="tool_1:SetValue" featureName="id" valueExpression="aql:'start'"/>
+                  <subModelOperations xsi:type="tool_1:SetValue" featureName="title" valueExpression="aql:'Start Scene'"/>
+                  <subModelOperations xsi:type="tool_1:SetValue" featureName="text" valueExpression="aql:'Opening scene...'"/>
+                </subModelOperations>
+              </firstModelOperations>
+            </initialOperation>
+          </ownedTools>
+
+          <ownedTools xsi:type="tool:ContainerCreationDescription" name="CreateScene" label="Scene"
+              containerMappings="//@ownedViewpoints[name='storyflow']/@ownedRepresentations[name='StoryFlowDiagram']/@defaultLayer/@containerMappings[name='ChapterContainer']/@subContainerMappings[name='SceneContainer']">
+            <variable name="container"/>
+            <viewVariable name="containerView"/>
+            <initialOperation>
+              <firstModelOperations xsi:type="tool_1:ChangeContext" browseExpression="var:container">
+                <subModelOperations xsi:type="tool_1:CreateInstance" typeName="story_flow_dsl::Scene" referenceName="scenes">
+                  <subModelOperations xsi:type="tool_1:SetValue" featureName="id" valueExpression="aql:'scene'"/>
+                  <subModelOperations xsi:type="tool_1:SetValue" featureName="title" valueExpression="aql:'New Scene'"/>
+                  <subModelOperations xsi:type="tool_1:SetValue" featureName="text" valueExpression="aql:'Scene text...'"/>
+                </subModelOperations>
+              </firstModelOperations>
+            </initialOperation>
+          </ownedTools>
+
+          <ownedTools xsi:type="tool:ContainerCreationDescription" name="CreateEndScene" label="End Scene"
+              containerMappings="//@ownedViewpoints[name='storyflow']/@ownedRepresentations[name='StoryFlowDiagram']/@defaultLayer/@containerMappings[name='ChapterContainer']/@subContainerMappings[name='SceneContainer']">
+            <variable name="container"/>
+            <viewVariable name="containerView"/>
+            <initialOperation>
+              <firstModelOperations xsi:type="tool_1:ChangeContext" browseExpression="var:container">
+                <subModelOperations xsi:type="tool_1:CreateInstance" typeName="story_flow_dsl::EndScene" referenceName="scenes">
+                  <subModelOperations xsi:type="tool_1:SetValue" featureName="id" valueExpression="aql:'end'"/>
+                  <subModelOperations xsi:type="tool_1:SetValue" featureName="title" valueExpression="aql:'Ending'"/>
+                  <subModelOperations xsi:type="tool_1:SetValue" featureName="text" valueExpression="aql:'Ending text...'"/>
+                  <subModelOperations xsi:type="tool_1:SetValue" featureName="outcome" valueExpression="Success"/>
+                </subModelOperations>
+              </firstModelOperations>
+            </initialOperation>
+          </ownedTools>
+
+          <ownedTools xsi:type="tool:EdgeCreationDescription" name="CreateChoice" label="Choice"
+              edgeMappings="//@ownedViewpoints[name='storyflow']/@ownedRepresentations[name='StoryFlowDiagram']/@defaultLayer/@edgeMappings[name='ChoiceEdge']">
+            <sourceVariable name="source"/>
+            <targetVariable name="target"/>
+            <sourceViewVariable name="sourceView"/>
+            <targetViewVariable name="targetView"/>
+            <initialOperation>
+              <firstModelOperations xsi:type="tool_1:ChangeContext" browseExpression="var:source">
+                <subModelOperations xsi:type="tool_1:CreateInstance" typeName="story_flow_dsl::Choice" referenceName="choices">
+                  <subModelOperations xsi:type="tool_1:SetValue" featureName="text" valueExpression="aql:'New choice'"/>
+                  <subModelOperations xsi:type="tool_1:SetValue" featureName="target" valueExpression="var:target"/>
+                </subModelOperations>
+              </firstModelOperations>
+            </initialOperation>
+          </ownedTools>
+
+          <ownedTools xsi:type="tool:EdgeCreationDescription" name="CreateCondition" label="Condition"
+              edgeMappings="//@ownedViewpoints[name='storyflow']/@ownedRepresentations[name='StoryFlowDiagram']/@defaultLayer/@edgeMappings[name='ConditionEdge']">
+            <sourceVariable name="source"/>
+            <targetVariable name="target"/>
+            <sourceViewVariable name="sourceView"/>
+            <targetViewVariable name="targetView"/>
+            <initialOperation>
+              <firstModelOperations xsi:type="tool_1:ChangeContext" browseExpression="var:source">
+                <subModelOperations xsi:type="tool_1:CreateInstance" typeName="story_flow_dsl::Choice" referenceName="choices">
+                  <subModelOperations xsi:type="tool_1:SetValue" featureName="text" valueExpression="aql:'New guarded choice'"/>
+                  <subModelOperations xsi:type="tool_1:SetValue" featureName="target" valueExpression="var:target"/>
+                  <subModelOperations xsi:type="tool_1:CreateInstance" typeName="story_flow_dsl::Condition" referenceName="conditions">
+                    <subModelOperations xsi:type="tool_1:SetValue" featureName="operator" valueExpression="EQ"/>
+                    <subModelOperations xsi:type="tool_1:SetValue" featureName="value" valueExpression="aql:'1'"/>
+                    <subModelOperations xsi:type="tool_1:SetValue" featureName="checks" valueExpression="aql:self.eContainer().eContainer().eContainer().eContainer().stateProperties->first()"/>
+                  </subModelOperations>
+                </subModelOperations>
+              </firstModelOperations>
+            </initialOperation>
+          </ownedTools>
+
+          <ownedTools xsi:type="tool:EdgeCreationDescription" name="CreateDiceSuccess" label="Dice Success Path"
+              edgeMappings="//@ownedViewpoints[name='storyflow']/@ownedRepresentations[name='StoryFlowDiagram']/@defaultLayer/@edgeMappings[name='ChoiceEdge']">
+            <sourceVariable name="source"/>
+            <targetVariable name="target"/>
+            <sourceViewVariable name="sourceView"/>
+            <targetViewVariable name="targetView"/>
+            <initialOperation>
+              <firstModelOperations xsi:type="tool_1:ChangeContext" browseExpression="var:source">
+                <subModelOperations xsi:type="tool_1:CreateInstance" typeName="story_flow_dsl::Choice" referenceName="choices">
+                  <subModelOperations xsi:type="tool_1:SetValue" featureName="text" valueExpression="aql:'New dice choice'"/>
+                  <subModelOperations xsi:type="tool_1:SetValue" featureName="target" valueExpression="var:target"/>
+                  <subModelOperations xsi:type="tool_1:CreateInstance" typeName="story_flow_dsl::DiceCheck" referenceName="dice">
+                    <subModelOperations xsi:type="tool_1:SetValue" featureName="sides" valueExpression="aql:6"/>
+                    <subModelOperations xsi:type="tool_1:SetValue" featureName="diceCount" valueExpression="aql:1"/>
+                    <subModelOperations xsi:type="tool_1:SetValue" featureName="difficulty" valueExpression="aql:4"/>
+                    <subModelOperations xsi:type="tool_1:SetValue" featureName="operator" valueExpression="GE"/>
+                    <subModelOperations xsi:type="tool_1:SetValue" featureName="modifiedBy" valueExpression="aql:self.eContainer().eContainer().eContainer().eContainer().stateProperties->filter(story_flow_dsl::Ability)->first()"/>
+                  </subModelOperations>
+                </subModelOperations>
+              </firstModelOperations>
+            </initialOperation>
+          </ownedTools>
+
+          <ownedTools xsi:type="tool:EdgeCreationDescription" name="CreateDiceFailure" label="Dice Failure Path"
+              edgeMappings="//@ownedViewpoints[name='storyflow']/@ownedRepresentations[name='StoryFlowDiagram']/@defaultLayer/@edgeMappings[name='DiceFailureEdge']">
+            <sourceVariable name="source"/>
+            <targetVariable name="target"/>
+            <sourceViewVariable name="sourceView"/>
+            <targetViewVariable name="targetView"/>
+            <initialOperation>
+              <firstModelOperations xsi:type="tool_1:ChangeContext" browseExpression="aql:source.choices->last().dice">
+                <subModelOperations xsi:type="tool_1:SetValue" featureName="failureTarget" valueExpression="var:target"/>
+              </firstModelOperations>
+            </initialOperation>
+          </ownedTools>
+
+          <!-- Scene Entry Effect: user clicks INSIDE a specific SceneContainer -->
+          <ownedTools xsi:type="tool:NodeCreationDescription" name="CreateSceneEffect" label="Scene Entry Effect"
+              nodeMappings="//@ownedViewpoints[name='storyflow']/@ownedRepresentations[name='StoryFlowDiagram']/@defaultLayer/@containerMappings[name='ChapterContainer']/@subContainerMappings[name='SceneContainer']/@subNodeMappings[name='EffectNode']">
+            <variable name="container"/>
+            <viewVariable name="containerView"/>
+            <initialOperation>
+              <firstModelOperations xsi:type="tool_1:ChangeContext" browseExpression="var:container">
+                <subModelOperations xsi:type="tool_1:CreateInstance" typeName="story_flow_dsl::Effect" referenceName="onEntry">
+                  <subModelOperations xsi:type="tool_1:SetValue" featureName="action" valueExpression="ADD"/>
+                  <subModelOperations xsi:type="tool_1:SetValue" featureName="value" valueExpression="aql:'1'"/>
+                  <subModelOperations xsi:type="tool_1:SetValue" featureName="modifies" valueExpression="aql:container.eContainer().eContainer().stateProperties->first()"/>
+                </subModelOperations>
+              </firstModelOperations>
+            </initialOperation>
+          </ownedTools>
+
+          <ownedTools xsi:type="tool:NodeCreationDescription" name="CreateCharacter" label="Character"
+              nodeMappings="//@ownedViewpoints[name='storyflow']/@ownedRepresentations[name='StoryFlowDiagram']/@defaultLayer/@nodeMappings[name='CharacterNode']">
+            <variable name="container"/>
+            <viewVariable name="containerView"/>
+            <initialOperation>
+              <firstModelOperations xsi:type="tool_1:ChangeContext" browseExpression="var:container">
+                <subModelOperations xsi:type="tool_1:CreateInstance" typeName="story_flow_dsl::Character" referenceName="characters">
+                  <subModelOperations xsi:type="tool_1:SetValue" featureName="name" valueExpression="aql:'New Character'"/>
+                  <subModelOperations xsi:type="tool_1:SetValue" featureName="description" valueExpression="aql:'Character description...'"/>
+                  <subModelOperations xsi:type="tool_1:SetValue" featureName="type" valueExpression="Protagonist"/>
+                </subModelOperations>
+              </firstModelOperations>
+            </initialOperation>
+          </ownedTools>
+
+          <ownedTools xsi:type="tool:NodeCreationDescription" name="CreateAbility" label="Ability"
+              nodeMappings="//@ownedViewpoints[name='storyflow']/@ownedRepresentations[name='StoryFlowDiagram']/@defaultLayer/@nodeMappings[name='AbilityNode']">
+            <variable name="container"/>
+            <viewVariable name="containerView"/>
+            <initialOperation>
+              <firstModelOperations xsi:type="tool_1:ChangeContext" browseExpression="var:container">
+                <subModelOperations xsi:type="tool_1:CreateInstance" typeName="story_flow_dsl::Ability" referenceName="stateProperties">
+                  <subModelOperations xsi:type="tool_1:SetValue" featureName="name" valueExpression="aql:'new_ability'"/>
+                  <subModelOperations xsi:type="tool_1:SetValue" featureName="initialValue" valueExpression="aql:1"/>
+                  <subModelOperations xsi:type="tool_1:SetValue" featureName="min" valueExpression="aql:0"/>
+                  <subModelOperations xsi:type="tool_1:SetValue" featureName="max" valueExpression="aql:6"/>
+                </subModelOperations>
+              </firstModelOperations>
+            </initialOperation>
+          </ownedTools>
+
+          <ownedTools xsi:type="tool:NodeCreationDescription" name="CreateItem" label="Item"
+              nodeMappings="//@ownedViewpoints[name='storyflow']/@ownedRepresentations[name='StoryFlowDiagram']/@defaultLayer/@nodeMappings[name='ItemNode']">
+            <variable name="container"/>
+            <viewVariable name="containerView"/>
+            <initialOperation>
+              <firstModelOperations xsi:type="tool_1:ChangeContext" browseExpression="var:container">
+                <subModelOperations xsi:type="tool_1:CreateInstance" typeName="story_flow_dsl::Item" referenceName="stateProperties">
+                  <subModelOperations xsi:type="tool_1:SetValue" featureName="name" valueExpression="aql:'new_item'"/>
+                  <subModelOperations xsi:type="tool_1:SetValue" featureName="description" valueExpression="aql:'Item description...'"/>
+                </subModelOperations>
+              </firstModelOperations>
+            </initialOperation>
+          </ownedTools>
+
+          <ownedTools xsi:type="tool:NodeCreationDescription" name="CreateVariable" label="Variable"
+              nodeMappings="//@ownedViewpoints[name='storyflow']/@ownedRepresentations[name='StoryFlowDiagram']/@defaultLayer/@nodeMappings[name='VariableNode']">
+            <variable name="container"/>
+            <viewVariable name="containerView"/>
+            <initialOperation>
+              <firstModelOperations xsi:type="tool_1:ChangeContext" browseExpression="var:container">
+                <subModelOperations xsi:type="tool_1:CreateInstance" typeName="story_flow_dsl::Variable" referenceName="stateProperties">
+                  <subModelOperations xsi:type="tool_1:SetValue" featureName="name" valueExpression="aql:'new_variable'"/>
+                  <subModelOperations xsi:type="tool_1:SetValue" featureName="initialValue" valueExpression="aql:0"/>
+                  <subModelOperations xsi:type="tool_1:SetValue" featureName="min" valueExpression="aql:0"/>
+                  <subModelOperations xsi:type="tool_1:SetValue" featureName="max" valueExpression="aql:10"/>
+                  <subModelOperations xsi:type="tool_1:SetValue" featureName="type" valueExpression="Int"/>
+                </subModelOperations>
+              </firstModelOperations>
+            </initialOperation>
+          </ownedTools>
+
+        </toolSections>
+      </defaultLayer>
+    </ownedRepresentations>
+    <ownedJavaExtensions qualifiedClassName="Story_Flow_S3.Services"/>
+  </ownedViewpoints>
+</description:Group>

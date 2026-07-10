@@ -1,0 +1,45 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<story_flow_dsl:Story xmi:version="2.0" xmlns:xmi="http://www.omg.org/XMI" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xmlns:story_flow_dsl="http://www.example.org/story_flow_dsl" xsi:schemaLocation="http://www.example.org/story_flow_dsl ../../story_flow_dsl.ecore" title="The Haunted Mansion" author="Test" description="Comprehensive test story exercising all metamodel concepts: dice checks, guarded choices, items, abilities, variables, characters, entry effects, onTake effects, and all three ending outcomes.">
+  <chapters name="Mansion" order="1">
+    <scenes xsi:type="story_flow_dsl:StartScene" id="entrance" title="Grand Entrance" text="The iron gates creak open before you.">
+      <choices text="Explore the garden" target="garden"/>
+      <choices text="Enter the corridor" target="corridor"/>
+      <choices text="Wait outside till dawn" target="dawn"/>
+      <choices text="Go straight to the study" target="study"/>
+    </scenes>
+    <scenes id="garden" title="Moonlit Garden" text="Moonlight spills across overgrown hedges.">
+      <choices text="Enter the library" target="library"/>
+      <onEntry action="ADD" value="1" modifies="//@stateProperties.0"/>
+    </scenes>
+    <scenes id="library" title="The Library" text="Leather-bound tomes line the walls.">
+      <choices text="Reveal the mystery" target="mystery_solved">
+        <conditions operator="GE" value="2" checks="//@stateProperties.2"/>
+      </choices>
+      <onEntry action="ADD" value="1" modifies="//@stateProperties.1"/>
+    </scenes>
+    <scenes id="corridor" title="Dark Corridor" text="Darkness presses in from all sides.">
+      <choices text="Use the Lantern to reveal the entrance" target="library">
+        <conditions value="1" checks="//@stateProperties.4"/>
+      </choices>
+      <choices text="Wander in the dark" target="lost"/>
+    </scenes>
+    <scenes id="study" title="The Study" text="A cluttered desk and a tall window.">
+      <choices text="Courage DC - Escape through the window" target="escaped">
+        <dice sides="6" diceCount="1" difficulty="3" operator="GE" modifiedBy="//@stateProperties.0" failureTarget="captured"/>
+      </choices>
+    </scenes>
+    <scenes xsi:type="story_flow_dsl:EndScene" id="escaped" title="Escaped!" text="Fresh air at last" outcome="Success"/>
+    <scenes xsi:type="story_flow_dsl:EndScene" id="mystery_solved" title="Mystery Solved" text="Lady Grey rests in peace." outcome="Success"/>
+    <scenes xsi:type="story_flow_dsl:EndScene" id="captured" title="Captured!" text="The butler's grip is iron." outcome="Failure"/>
+    <scenes xsi:type="story_flow_dsl:EndScene" id="lost" title="Lost in the Dark" text="The candle gutters and dies" outcome="Failure"/>
+    <scenes xsi:type="story_flow_dsl:EndScene" id="dawn" title="Dawn Breaks" text="You survived the night." outcome="Neutral"/>
+  </chapters>
+  <characters name="Explorer" description="Character description..."/>
+  <characters name="Lady Grey" type="NPC" description="Character description..."/>
+  <characters name="Head Butler" type="Antagonist" description="Character description..."/>
+  <stateProperties xsi:type="story_flow_dsl:Ability" name="courage" initialValue="2" max="5"/>
+  <stateProperties xsi:type="story_flow_dsl:Ability" name="perception" initialValue="1" max="5"/>
+  <stateProperties xsi:type="story_flow_dsl:Variable" name="clues_found" min="0" max="3"/>
+  <stateProperties xsi:type="story_flow_dsl:Item" name="silver_key" description="A tarnished silver key"/>
+  <stateProperties xsi:type="story_flow_dsl:Item" name="lantern" description="An old oil lantern"/>
+</story_flow_dsl:Story>

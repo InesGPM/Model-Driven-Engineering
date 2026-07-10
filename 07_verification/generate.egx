@@ -1,0 +1,13 @@
+// =============================================================================
+// Phase 7 — EGX orchestrator: pivot -> NuSMV .smv
+//
+// Fires Pivot2SMV.egl once per TransitionSystem in the input pivot model.
+// Output: output/<TransitionSystem.name>.smv
+// =============================================================================
+
+rule GenerateSmv
+    transform ts : TransitionSystem {
+
+    template : "templates/Pivot2SMV.egl"
+    target   : "output/" + ts.name + ".smv"
+}

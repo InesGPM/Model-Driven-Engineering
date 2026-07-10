@@ -1,0 +1,30 @@
+$ NuSMV story_flow_eclipse/transformations/verification/output/Market\ Day.smv
+*** This is NuSMV 2.7.1 (compiled on Mon Sep 29 15:48:16 2025)
+*** Enabled addons are: compass
+
+-- specification EF state = leave_with_purchase  is true
+-- specification EF state = exit_market  is true
+-- specification EF state = leave_with_purchase  is true
+-- specification AG (state = square -> EX TRUE)  is true
+-- specification AG (state = stall -> EX TRUE)  is true
+-- specification AG (EF (state = leave_with_purchase | state = exit_market))  is true
+-- specification AG (state = leave_with_purchase -> gold >= 1)  is true
+
+Result: 7/7 PASS.
+
+P-by-P mapping:
+- P2 leave_with_purchase reachable  ✓
+- P2 exit_market         reachable  ✓
+- P5 Success terminal (leave_with_purchase) reachable  ✓
+- P1 square has outgoing            ✓
+- P1 stall  has outgoing            ✓
+- P3 terminal always reachable      ✓
+- P4 (locked leave_with_purchase: state = locked -> gold >= 1)  ✓
+
+Notes:
+- `leave_with_purchase` is locked: its only incoming transition is guarded by
+  `gold >= 1`. Template emits P4 invariant `AG (state = leave_with_purchase ->
+  gold >= 1)` which holds because the guarded transition is the only way in.
+- `gold` IntVar 0..3 mutated by stall.onEntry (ADD +1). Saturation bounds-guard
+  on the update keeps it within range.
+- Fully positive case — covers Condition + IntVar that UC1/UC5 don't reach.

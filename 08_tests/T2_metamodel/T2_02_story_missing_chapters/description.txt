@@ -1,0 +1,29 @@
+T2_02 -- Story without `chapters`
+=================================
+Category : T2 Metamodel failure (>=2 required)
+
+Canonical artefact
+------------------
+  High-level model : 02_metamodels/instances/highlevel/T2_02_story_missing_chapters.xmi
+
+What it tests
+-------------
+Validates that EMF rejects a Story containing zero `chapters`.
+`Story.chapters` is a containment with lowerBound=1.
+
+Metamodel reference (story_flow_dsl.ecore):
+  <eStructuralFeatures xsi:type="ecore:EReference" name="chapters"
+      lowerBound="1" ... containment="true" .../>
+
+Expected outcome
+----------------
+  EMF tree-validator reports an error of the form:
+    "The feature 'chapters' of '<Story>' contains an invalid number of
+     values (0); it should be at least 1"
+  EVL is NOT exercised -- pipeline halts at M1.
+
+Files in this folder (per spec §6.1)
+------------------------------------
+  T2_02_story_missing_chapters.xmi  model (intentionally invalid, copy of canonical)
+  description.txt                   this file
+  evidence/01_EMF_error.png         EMF Validation Diagnostics dialog

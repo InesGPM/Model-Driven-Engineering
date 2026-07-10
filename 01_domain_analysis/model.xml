@@ -1,0 +1,69 @@
+<?xml version="1.0" encoding="UTF-8" standalone="no"?>
+<featureModel>
+	<properties>
+		<graphics key="autolayoutconstraints" value="false"/>
+		<graphics key="legendposition" value="960,176"/>
+		<graphics key="legendautolayout" value="false"/>
+		<graphics key="showconstraints" value="true"/>
+		<graphics key="showshortnames" value="false"/>
+		<graphics key="layout" value="horizontal"/>
+		<graphics key="showcollapsedconstraints" value="true"/>
+		<graphics key="legendhidden" value="false"/>
+		<graphics key="layoutalgorithm" value="1"/>
+	</properties>
+	<struct>
+		<and abstract="true" mandatory="true" name="Story">
+			<and abstract="true" mandatory="true" name="NarrativeStructure">
+				<feature mandatory="true" name="StartScene"/>
+				<and abstract="true" mandatory="true" name="Scene">
+					<and abstract="true" mandatory="true" name="Choice">
+						<feature name="Condition"/>
+						<or abstract="true" name="SideEffect">
+							<feature name="onSceneEntry"/>
+							<feature name="onChoiceTaken"/>
+						</or>
+						<feature name="DiceRule"/>
+					</and>
+				</and>
+				<and abstract="true" mandatory="true" name="EndScene">
+					<alt abstract="true" mandatory="true" name="EndingOutcome">
+						<feature name="Success"/>
+						<feature name="Failure"/>
+						<feature name="Neutral"/>
+					</alt>
+				</and>
+			</and>
+			<and abstract="true" mandatory="true" name="Characters">
+				<feature mandatory="true" name="Protagonist"/>
+				<feature name="NPC"/>
+				<feature name="Antagonist"/>
+			</and>
+			<or abstract="true" name="StateProperties">
+				<feature name="Item"/>
+				<feature name="Variable"/>
+				<feature name="Abilities"/>
+			</or>
+			<feature mandatory="true" name="Chapters"/>
+		</and>
+	</struct>
+	<constraints>
+		<rule>
+			<imp>
+				<var>DiceRule</var>
+				<var>Abilities</var>
+			</imp>
+		</rule>
+		<rule>
+			<imp>
+				<var>Condition</var>
+				<var>StateProperties</var>
+			</imp>
+		</rule>
+		<rule>
+			<imp>
+				<var>SideEffect</var>
+				<var>StateProperties</var>
+			</imp>
+		</rule>
+	</constraints>
+</featureModel>

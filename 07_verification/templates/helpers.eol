@@ -1,0 +1,228 @@
+// =============================================================================
+// Phase 7 verification — EOL helpers for Pivot2SMV.egl
+//
+// Scope: identifier sanitisation, enum mapping, value formatting per var type,
+// transition grouping by (source, guards), update expression building.
+// All structural rendering lives in Pivot2SMV.egl.
+// =============================================================================
+
+// ---------- Identifier sanitisation ----------
+
+operation sanitize(s : String) : String {
+    if (not s.isDefined()) { return "s_"; }
+    var out : String = "";
+    var i : Integer = 0;
+    while (i < s.length()) {
+        var ch : String = s.substring(i, i + 1);
+        if (ch.matches("[A-Za-z0-9_]")) { out = out + ch; }
+        else                            { out = out + "_"; }
+        i = i + 1;
+    }
+    if (out.length() = 0) { out = "s_"; }
+    var first : String = out.substring(0, 1);
+    if (first.matches("[0-9]")) { out = "s_" + out; }
+    return out;
+}
+
+operation stateId(s) : String   { return sanitize(s.id);   }
+operation varName(v) : String   { return sanitize(v.name); }
+
+// ---------- Enum mapping ----------
+
+operation opSymbol(op) : String {
+    var n : String = op.toString();
+    if (n = "EQ")  { return "=";  }
+    if (n = "NEQ") { return "!="; }
+    if (n = "LT")  { return "<";  }
+    if (n = "LE")  { return "<="; }
+    if (n = "GT")  { return ">";  }
+    if (n = "GE")  { return ">="; }
+    return "=";
+}
+
+// ---------- Value formatting (typed by target StateVar) ----------
+
+operation boolLit(raw : String) : String {
+    if (not raw.isDefined()) { return "FALSE"; }
+    var r : String = raw.toLowerCase();
+    if (r = "1" or r = "true") { return "TRUE"; }
+    return "FALSE";
+}
+
+operation valueLiteral(v, raw : String) : String {
+    if (v.isKindOf(BoolVar)) { return boolLit(raw); }
+    return raw;
+}
+
+// ---------- Outcome (unsettable feature) ----------
+
+operation hasOutcome(s) : Boolean {
+    if (not s.terminal) { return false; }
+    var f = s.eClass().getEStructuralFeature("outcome");
+    return s.eIsSet(f);
+}
+
+operation isSuccess(s) : Boolean {
+    if (not hasOutcome(s)) { return false; }
+    return s.outcome.toString() = "Success";
+}
+
+// ---------- Guards ----------
+
+operation guardAtomExpr(g) : String {
+    return varName(g.variable) + " " + opSymbol(g.operator) + " " + valueLiteral(g.variable, g.value);
+}
+
+operation guardKey(t) : String {
+    if (t.guards.isEmpty()) { return ""; }
+    var parts : Sequence = new Sequence;
+    for (g in t.guards) { parts.add(guardAtomExpr(g)); }
+    return parts.concat(" & ");
+}
+
+// ---------- Transition grouping ----------
+// For NuSMV `next(state)` we group outgoing transitions of one state by their
+// guard expression. Each group becomes one `case` branch whose RHS is either
+// a single target or a non-deterministic set { t1, t2, ... }.
+//
+// Returns a Sequence of Map entries (we use Sequence<Sequence> to stay
+// compatible across Epsilon versions): [ [guardKey, [target,...]], ... ].
+
+operation groupByGuard(transitions : Collection) : Sequence {
+    var keys    : Sequence = new Sequence;   // distinct guard expressions
+    var buckets : Sequence = new Sequence;   // parallel: Sequence<Sequence<State>>
+    for (t in transitions) {
+        var k : String = guardKey(t);
+        var idx : Integer = keys.indexOf(k);
+        if (idx < 0) {
+            keys.add(k);
+            var bucket : Sequence = new Sequence;
+            bucket.add(t.target);
+            buckets.add(bucket);
+        } else {
+            buckets.at(idx).add(t.target);
+        }
+    }
+    var result : Sequence = new Sequence;
+    var i : Integer = 0;
+    while (i < keys.size()) {
+        var pair : Sequence = new Sequence;
+        pair.add(keys.at(i));
+        pair.add(buckets.at(i));
+        result.add(pair);
+        i = i + 1;
+    }
+    return result;
+}
+
+// ---------- Update expressions ----------
+
+operation updateExpr(u) : String {
+    var v = u.variable;
+    var action : String = u.action.toString();
+    if (action = "SET") { return valueLiteral(v, u.value); }
+    if (action = "ADD") {
+        if (v.isKindOf(BoolVar)) { return boolLit(u.value); }
+        return varName(v) + " + " + u.value;
+    }
+    if (action = "SUBTRACT") {
+        if (v.isKindOf(BoolVar)) { return boolLit(u.value); }
+        return varName(v) + " - " + u.value;
+    }
+    return varName(v);
+}
+
+// Bounds-check suffix appended to an update branch's guard.
+// NuSMV requires next(var) to fall within the declared range for *every*
+// reachable state (and BDD-level for many unreachable ones too). An ADD that
+// would push the variable past `max` (or SUBTRACT below `min`) makes the
+// assignment ill-formed even when that combination is logically unreachable.
+// We append a bounds predicate so the update branch is only taken when the
+// result stays inside [min, max]; otherwise the default arm preserves the
+// current value, modelling saturation.
+operation updateBoundsGuard(u) : String {
+    var v = u.variable;
+    if (v.isKindOf(BoolVar)) { return ""; }
+    var action : String = u.action.toString();
+    if (action = "ADD") {
+        return " & " + varName(v) + " + " + u.value + " <= " + v.max.asString();
+    }
+    if (action = "SUBTRACT") {
+        return " & " + varName(v) + " - " + u.value + " >= " + v.min.asString();
+    }
+    return "";
+}
+
+// All Updates on transitions that mutate a given StateVar.
+operation updatesFor(v) : Sequence {
+    var out : Sequence = new Sequence;
+    for (t in Transition.all) {
+        for (u in t.updates) {
+            if (u.variable = v) {
+                var rec : Sequence = new Sequence;
+                rec.add(t);
+                rec.add(u);
+                out.add(rec);
+            }
+        }
+    }
+    return out;
+}
+
+// ---------- P4 helpers: locked-state detection ----------
+//
+// A state is "locked" iff it has at least one incoming transition AND every
+// incoming transition carries a non-empty guard. States with any unguarded
+// entry are skipped — for those the property `AG (state = s -> guard)` is
+// trivially false and says nothing about authoring intent.
+
+operation incomingTransitions(s) : Sequence {
+    return Transition.all.select(t | t.target = s);
+}
+
+operation isLocked(s) : Boolean {
+    var ins : Sequence = incomingTransitions(s);
+    if (ins.isEmpty()) { return false; }
+    return ins.forAll(t | t.guards.notEmpty());
+}
+
+// Disjunction of incoming guard conjunctions (each parenthesised). One arm
+// per incoming transition. Used as the RHS of `AG (state = s -> ...)`.
+operation incomingGuardDisjunction(s) : String {
+    var parts : Sequence = new Sequence;
+    for (t in incomingTransitions(s)) {
+        parts.add("(" + guardKey(t) + ")");
+    }
+    return parts.concat(" | ");
+}
+
+// All State.onEntry updates mutating a given StateVar.
+operation entriesFor(v) : Sequence {
+    var out : Sequence = new Sequence;
+    for (s in State.all) {
+        for (u in s.onEntry) {
+            if (u.variable = v) {
+                var rec : Sequence = new Sequence;
+                rec.add(s);
+                rec.add(u);
+                out.add(rec);
+            }
+        }
+    }
+    return out;
+}
+
+// ---------- Var declaration helpers ----------
+
+operation varRangeDecl(v) : String {
+    if (v.isKindOf(BoolVar)) { return "boolean"; }
+    return v.min.asString() + ".." + v.max.asString();
+}
+
+operation varInitLit(v) : String {
+    if (v.isKindOf(BoolVar)) {
+        if (v.initialValue) { return "TRUE"; }
+        return "FALSE";
+    }
+    return v.initialValue.asString();
+}

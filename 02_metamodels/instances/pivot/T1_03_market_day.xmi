@@ -1,0 +1,15 @@
+<?xml version="1.0" encoding="ASCII"?>
+<story_flow_pivot:TransitionSystem xmi:version="2.0" xmlns:xmi="http://www.omg.org/XMI" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xmlns:story_flow_pivot="http://www.example.org/story_flow_pivot" xsi:schemaLocation="http://www.example.org/story_flow_pivot ../../../story_flow_pivot.ecore" name="Market Day" initial="square">
+  <states id="square" label="The Town Square"/>
+  <states id="stall" label="Trader's Stall">
+    <onEntry variable="gold" action="ADD" value="1"/>
+  </states>
+  <states id="leave_with_purchase" label="Leaving with a Purchase" terminal="true" outcome="Success"/>
+  <states id="exit_market" label="Out of the Market" terminal="true" outcome="Neutral"/>
+  <transitions label="Visit the stall" source="square" target="stall"/>
+  <transitions label="Leave the market" source="square" target="exit_market"/>
+  <transitions label="Leave with a purchase" source="stall" target="leave_with_purchase">
+    <guards variable="gold" operator="GE" value="1"/>
+  </transitions>
+  <variables xsi:type="story_flow_pivot:IntVar" name="gold" max="3"/>
+</story_flow_pivot:TransitionSystem>

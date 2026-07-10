@@ -1,0 +1,101 @@
+-- ============================================================================
+-- NuSMV model generated from pivot TransitionSystem: The Haunted Mansion
+-- Source metamodel : story_flow_pivot.ecore
+-- Generator        : transformations/verification/templates/Pivot2SMV.egl
+-- ============================================================================
+
+MODULE main
+
+VAR
+  state : { entrance, garden, library, corridor, study, escaped, mystery_solved, captured, lost, dawn };
+  courage : 0..5;
+  perception : 0..5;
+  clues_found : 0..3;
+  silver_key : boolean;
+  lantern : boolean;
+
+ASSIGN
+  init(state) := entrance;
+  init(courage) := 2;
+  init(perception) := 1;
+  init(clues_found) := 0;
+  init(silver_key) := FALSE;
+  init(lantern) := FALSE;
+
+  next(state) :=
+    case
+      state = entrance : { garden, corridor, dawn, study };
+      state = garden : library;
+      state = library & clues_found >= 2 : mystery_solved;
+      state = corridor & lantern = TRUE : library;
+      state = corridor : lost;
+      state = study : { escaped, captured };
+      -- terminal / no outgoing -> self-loop
+      state = escaped : escaped;
+      -- terminal / no outgoing -> self-loop
+      state = mystery_solved : mystery_solved;
+      -- terminal / no outgoing -> self-loop
+      state = captured : captured;
+      -- terminal / no outgoing -> self-loop
+      state = lost : lost;
+      -- terminal / no outgoing -> self-loop
+      state = dawn : dawn;
+      TRUE : state;
+    esac;
+
+  next(courage) :=
+    case
+      next(state) = garden & state != garden & courage + 1 <= 5 : courage + 1;
+      TRUE : courage;
+    esac;
+
+  next(perception) :=
+    case
+      next(state) = library & state != library & perception + 1 <= 5 : perception + 1;
+      TRUE : perception;
+    esac;
+
+  next(clues_found) :=
+    case
+      TRUE : clues_found;
+    esac;
+
+  next(silver_key) :=
+    case
+      TRUE : silver_key;
+    esac;
+
+  next(lantern) :=
+    case
+      TRUE : lantern;
+    esac;
+
+
+-- ============================================================================
+-- CTL properties
+-- ============================================================================
+
+-- P2: each terminal state is reachable from the initial state.
+CTLSPEC EF (state = escaped);  -- terminal "escaped" outcome=Success
+CTLSPEC EF (state = mystery_solved);  -- terminal "mystery_solved" outcome=Success
+CTLSPEC EF (state = captured);  -- terminal "captured" outcome=Failure
+CTLSPEC EF (state = lost);  -- terminal "lost" outcome=Failure
+CTLSPEC EF (state = dawn);  -- terminal "dawn" outcome=Neutral
+
+-- P5: at least one Success ending is reachable.
+CTLSPEC EF (state = escaped | state = mystery_solved);
+
+-- P1: every non-terminal state has an outgoing transition (well-formedness).
+CTLSPEC AG (state = entrance -> EX TRUE);  -- non-terminal "entrance"
+CTLSPEC AG (state = garden -> EX TRUE);  -- non-terminal "garden"
+CTLSPEC AG (state = library -> EX TRUE);  -- non-terminal "library"
+CTLSPEC AG (state = corridor -> EX TRUE);  -- non-terminal "corridor"
+CTLSPEC AG (state = study -> EX TRUE);  -- non-terminal "study"
+
+-- P3: from every reachable state, some terminal is still reachable
+--     (no eternal non-terminal loop).
+CTLSPEC AG EF (state = escaped | state = mystery_solved | state = captured | state = lost | state = dawn);
+
+-- P4: locked states are only inhabited when at least one of their incoming
+--     transition guards holds (state-level invariant of the entry guard).
+CTLSPEC AG (state = mystery_solved -> (clues_found >= 2));  -- locked "mystery_solved"

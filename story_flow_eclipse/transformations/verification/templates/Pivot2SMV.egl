@@ -1,0 +1,130 @@
+[%import "helpers.eol";%][%
+// =============================================================================
+// Phase 7 — Pivot TransitionSystem -> NuSMV (.smv) translator
+//
+// Encoding strategy:
+//   * State enum  : one literal per pivot State (`State.id`, sanitised).
+//   * StateVars   : BoolVar -> boolean; IntVar -> min..max range.
+//   * Initial     : init(state) from TransitionSystem.initial; init(var) from
+//                   each StateVar's initialValue.
+//   * Transitions : for each State, group outgoing transitions by guard.
+//                   - empty guard -> branch always taken;
+//                   - single target  -> deterministic move;
+//                   - multiple targets (same guard) -> NuSMV set
+//                     { t1, t2, ... } encoding *non-deterministic* choice.
+//                     Dice success/failure pairs collapse here, matching the
+//                     baseline non-determinism encoding (Decision P1=a).
+//                   Terminal states with no outgoing transitions self-loop.
+//   * Variables   : next(v) := case
+//                       state = src & next(state) = tgt : updateExpr (Choice update)
+//                       next(state) = entryState & state != entryState : entry update
+//                       TRUE : v;
+//                   so updates only fire on the chosen branch / on entry.
+//   * Properties  : CTLSPEC clauses derived from the model:
+//                     - reachability of each terminal state (P2);
+//                     - reachability of at least one Success terminal (P5);
+//                     - non-ending states have outgoing transitions (P1).
+//
+// Input  : a pivot model containing exactly one TransitionSystem (the EGX rule
+//          fires once per TransitionSystem and binds it as `ts`).
+// =============================================================================
+%]
+-- ============================================================================
+-- NuSMV model generated from pivot TransitionSystem: [%=ts.name%]
+-- Source metamodel : story_flow_pivot.ecore
+-- Generator        : transformations/verification/templates/Pivot2SMV.egl
+-- ============================================================================
+
+MODULE main
+
+VAR
+  state : { [%=ts.states.collect(s | stateId(s)).concat(", ")%] };
+[% for (v in ts.variables) { %]
+  [%=varName(v)%] : [%=varRangeDecl(v)%];
+[% } %]
+
+ASSIGN
+  init(state) := [%=stateId(ts.initial)%];
+[% for (v in ts.variables) { %]
+  init([%=varName(v)%]) := [%=varInitLit(v)%];
+[% } %]
+
+  next(state) :=
+    case
+[% for (s in ts.states) { %]
+[%   var outs = Transition.all.select(t | t.source = s); %]
+[%   if (outs.isEmpty()) { %]
+      -- terminal / no outgoing -> self-loop
+      state = [%=stateId(s)%] : [%=stateId(s)%];
+[%   } else { %]
+[%     var groups = groupByGuard(outs); %]
+[%     for (entry in groups) { %]
+[%       var gExpr = entry.at(0); var tgts = entry.at(1); %]
+      state = [%=stateId(s)%][% if (gExpr.length() > 0) { %] & [%=gExpr%][% } %] : [% if (tgts.size() = 1) { %][%=stateId(tgts.first())%][% } else { %]{ [%=tgts.collect(x | stateId(x)).concat(", ")%] }[% } %];
+[%     } %]
+[%   } %]
+[% } %]
+      TRUE : state;
+    esac;
+
+[% for (v in ts.variables) { %]
+  next([%=varName(v)%]) :=
+    case
+[%   var ups = updatesFor(v); %]
+[%   for (rec in ups) { %]
+[%     var t = rec.at(0); var u = rec.at(1); %]
+      state = [%=stateId(t.source)%] & next(state) = [%=stateId(t.target)%][%=updateBoundsGuard(u)%] : [%=updateExpr(u)%];
+[%   } %]
+[%   var ents = entriesFor(v); %]
+[%   for (rec in ents) { %]
+[%     var s = rec.at(0); var u = rec.at(1); %]
+      next(state) = [%=stateId(s)%] & state != [%=stateId(s)%][%=updateBoundsGuard(u)%] : [%=updateExpr(u)%];
+[%   } %]
+      TRUE : [%=varName(v)%];
+    esac;
+
+[% } %]
+
+-- ============================================================================
+-- CTL properties
+-- ============================================================================
+
+-- P2: each terminal state is reachable from the initial state.
+[% for (s in ts.states.select(x | x.terminal)) {
+     var suffix : String = "";
+     if (hasOutcome(s)) { suffix = " outcome=" + s.outcome.toString(); } %]
+CTLSPEC EF (state = [%=stateId(s)%]);  -- terminal "[%=s.id%]"[%=suffix%]
+[% } %]
+
+[% var successes = ts.states.select(x | isSuccess(x)); %]
+[% if (successes.notEmpty()) { %]
+-- P5: at least one Success ending is reachable.
+CTLSPEC EF ([% var i = 0; for (s in successes) { if (i > 0) { %] | [% } %]state = [%=stateId(s)%][% i = i + 1; } %]);
+[% } else { %]
+-- P5: no Success terminal in this model; property omitted.
+[% } %]
+
+-- P1: every non-terminal state has an outgoing transition (well-formedness).
+[% for (s in ts.states.select(x | not x.terminal)) { %]
+CTLSPEC AG (state = [%=stateId(s)%] -> EX TRUE);  -- non-terminal "[%=s.id%]"
+[% } %]
+
+-- P3: from every reachable state, some terminal is still reachable
+--     (no eternal non-terminal loop).
+[% var terminals = ts.states.select(x | x.terminal); %]
+[% if (terminals.notEmpty()) { %]
+CTLSPEC AG EF ([% var i = 0; for (s in terminals) { if (i > 0) { %] | [% } %]state = [%=stateId(s)%][% i = i + 1; } %]);
+[% } else { %]
+-- P3: no terminal states in this model; property omitted.
+[% } %]
+
+-- P4: locked states are only inhabited when at least one of their incoming
+--     transition guards holds (state-level invariant of the entry guard).
+[% var locked = ts.states.select(x | isLocked(x)); %]
+[% if (locked.notEmpty()) { %]
+[%   for (s in locked) { %]
+CTLSPEC AG (state = [%=stateId(s)%] -> [%=incomingGuardDisjunction(s)%]);  -- locked "[%=s.id%]"
+[%   } %]
+[% } else { %]
+-- P4: no locked states (no incoming transition has a guard); property omitted.
+[% } %]

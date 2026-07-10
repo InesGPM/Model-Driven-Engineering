@@ -1,0 +1,49 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<story_flow_dsl:Story
+    xmi:version="2.0"
+    xmlns:xmi="http://www.omg.org/XMI"
+    xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+    xmlns:story_flow_dsl="http://www.example.org/story_flow_dsl"
+    xsi:schemaLocation="http://www.example.org/story_flow_dsl ../../story_flow_dsl.ecore"
+    title="Invalid Impossible Dice"
+    author="StoryFlowDSL Test"
+    description="Invalid model where the DiceCheck can never succeed.">
+
+  <characters name="Detective" type="Protagonist"/>
+
+  <stateProperties xsi:type="story_flow_dsl:Ability"
+      name="perception"
+      initialValue="0"
+      min="0"
+      max="2"/>
+
+  <chapters name="Main" order="0">
+    <scenes xsi:type="story_flow_dsl:StartScene"
+        id="search_study"
+        title="Search the Study"
+        text="The detective searches the study.">
+      <choices text="Examine the bookshelf" target="//@chapters.0/@scenes.1">
+        <dice
+            sides="6"
+            diceCount="1"
+            difficulty="20"
+            operator="GE"
+            modifiedBy="//@stateProperties.0"
+            failureTarget="//@chapters.0/@scenes.2"/>
+      </choices>
+    </scenes>
+
+    <scenes xsi:type="story_flow_dsl:EndScene"
+        id="hidden_note_found"
+        title="Hidden Note Found"
+        text="The detective finds the hidden note."
+        outcome="Success"/>
+
+    <scenes xsi:type="story_flow_dsl:EndScene"
+        id="nothing_here"
+        title="Nothing Here"
+        text="The detective finds nothing."
+        outcome="Neutral"/>
+  </chapters>
+
+</story_flow_dsl:Story>

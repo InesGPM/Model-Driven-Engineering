@@ -1,0 +1,893 @@
+\documentclass[sigconf,nonacm]{acmart}
+
+\settopmatter{printacmref=false,printccs=false,printfolios=true}
+\setcopyright{none}
+\acmConference{}{}{}
+
+\usepackage{graphicx}
+\usepackage{float}
+\usepackage{array}
+\usepackage{xcolor}
+
+\graphicspath{{./images/}}
+
+\usepackage{url}
+\newcommand{\figplaceholder}[3][0.95\linewidth]{%
+  \IfFileExists{images/#2}%
+    {\includegraphics[width=#1,keepaspectratio]{images/#2}}%
+    {\fcolorbox{gray}{gray!10}{\parbox[c][3.5cm][c]{#1}{\centering\itshape\small Placeholder: #3 \\[4pt]\normalfont\upshape\footnotesize\path{images/#2}}}}%
+}
+
+\begin{document}
+
+\title{StoryFlowDSL}
+\subtitle{A Model-Driven Engineering Pipeline for Interactive Branching Narratives}
+
+\author{In\^{e}s Marques}
+\affiliation{%
+  \institution{NOVA School of Science and Technology}
+  \city{Caparica}
+  \country{Portugal}
+}
+\email{igp.marques@campus.fct.unl.pt}
+
+\author{Pedro Bingre Miguel}
+\affiliation{%
+  \institution{NOVA School of Science and Technology}
+  \city{Caparica}
+  \country{Portugal}
+}
+\email{pb.miguel@campus.fct.unl.pt}
+
+\renewcommand{\shortauthors}{Marques and Bingre Miguel}
+
+\begin{abstract}
+Interactive branching narratives are stories whose path depends on the reader's choices. Authored as ad-hoc code or plain prose, they are hard to validate and verify systematically. We present \textit{StoryFlowDSL}, a Model-Driven Engineering pipeline that treats a branching story as a formal model. Authors build the story in an Eclipse Sirius graphical editor using a rich high-level language. Each model is validated by 24 EVL constraint groups (36 atomic rules) spanning structure, semantics, and playability, then lowered by an ETL transformation to a minimal pivot language. From the pivot, EGL generates a self-contained HTML/JavaScript runner and NuSMV checks five families of CTL properties. Across five use cases and four test categories, model checking catches defects that static validation cannot --- unreachable success endings and softlocks --- confirming the value of combining static analysis and model checking in a single pipeline.
+\end{abstract}
+
+\keywords{Model-Driven Engineering, Domain-Specific Language, Interactive Narrative, Metamodel, Epsilon, EVL, ETL, EGL, Sirius, NuSMV, Model Checking}
+
+\maketitle
+
+\section{Introduction}
+\label{sec:intro}
+
+Interactive branching narratives are stories in which the reader's choices determine how the plot unfolds and how it ends. In practice they are authored either as free-form text in proprietary tools or as imperative code embedded in a game engine. Both approaches conflate authoring with implementation and offer no formal handle on the underlying state space, which makes structural validation and behavioural verification difficult to apply systematically.
+
+\textit{StoryFlowDSL} addresses this gap by applying Model-Driven Engineering (MDE) to the interactive-narrative domain. A story is treated as a formal model with a well-defined metamodel, edited through a graphical editor, validated automatically against a fixed set of constraints, transformed into a minimal pivot language for verification, and finally compiled into a runnable HTML/JavaScript artefact. The contribution of this work is an end-to-end pipeline that combines authoring ergonomics with formal guarantees inside a single Eclipse-based toolchain.
+
+The main contributions are a two-metamodel architecture separating a rich authoring language from a minimal verification pivot; a Sirius graphical editor with consistent colour coding and palette tools; 24 EVL constraint groups (36 atomic rules) covering structural, semantic, and playability invariants; an ETL transformation and an EGL code generator producing a self-contained HTML/JavaScript runner; and a NuSMV encoding with five CTL property families, exercised by a test suite that spans positive cases and three failure categories.
+
+The rest of the paper is organised as follows. Section~\ref{sec:domain} presents the domain analysis: scope, stakeholders, use cases, concept model, feature model, constraints, and requirements. Section~\ref{sec:meta} describes the two metamodels and their mapping. Section~\ref{sec:editor} details the Sirius editor. Section~\ref{sec:evl} covers EVL validation. Section~\ref{sec:codegen} discusses the ETL transformation and EGL code generation. Section~\ref{sec:verif} addresses formal verification with NuSMV. Section~\ref{sec:test} summarises the testing strategy, and Section~\ref{sec:conclusion} concludes.
+
+\section{Domain Analysis}
+\label{sec:domain}
+
+\subsection{Domain Definition and Stakeholder Analysis}
+\label{sec:domain:definition}
+
+\subsubsection*{Domain Definition and Scope}
+
+The StoryFlowDSL domain is the formal specification and generation of interactive branching narratives. The language gives authors a high-level vocabulary for designing narrative structures and provides automated checks for consistency and playability, two properties that are notoriously hard to guarantee by hand in large story graphs.
+
+To keep the scope non-trivial but achievable, this implementation focuses on \textit{state-dependent} narratives driven by an Inventory / Variable / Ability system. A story is modelled as a directed graph in which progression is governed by guarded transitions. The shape is expressive enough for the typical concerns of mystery, adventure, and decision-driven stories, while still admitting a clean mathematical reading (a finite labelled transition system) that the pivot language and the model checker can consume directly.
+
+Dice-based skill checks are part of the language: a Choice may carry a DiceCheck that compares a roll plus an Ability modifier against a difficulty (see UC5). In the pivot, a DiceCheck becomes a non-deterministic Success/Failure branch; dice arithmetic and PCTL probability bounds are out of scope, so NuSMV checks reachability qualitatively in CTL. Multi-character simulation is excluded to keep the state space finite.
+
+\subsubsection*{Stakeholder Analysis}
+
+Three roles characterise how a stakeholder relates to the DSL:
+
+\begin{itemize}
+  \item \textbf{Primary stakeholders} directly use the language to achieve their goals; the system is built for them.
+  \item \textbf{Secondary stakeholders} support, maintain, validate, or integrate the produced artefacts, without being the main day-to-day users.
+  \item \textbf{Indirect stakeholders} are affected by outcomes (quality, playability, reusability) but never open the toolchain themselves.
+\end{itemize}
+
+Within these roles, five stakeholder groups were identified.
+
+\begin{description}
+  \item[A1. Direct DSL users (primary).] \textit{Narrative designers} create stories (scenes, choices, endings) and define branching logic (conditions, inventory, variables). They need domain vocabulary and a graphical editor so that story graphs can be authored without programming.
+  \item[A2. Artefact consumers (secondary).] \textit{Game developers} consume the generated artefacts (the HTML/JS runner emitted by EGL) and integrate them into games, apps, or publishing pipelines.
+  \item[A3. Quality and validation roles (secondary).] \textit{QA testers} validate playability and detect narrative bugs such as dead ends, unreachable endings, and softlocks. They benefit from automated validation (EVL) and formal verification (NuSMV) as evidence that whole classes of issues are absent. \textit{Accessibility reviewers} (optional in this project) ensure the generated narrative is readable and navigable; in the current setup this role is covered via requirements and checklists rather than a dedicated person.
+  \item[A4. End beneficiaries (indirect).] \textit{End users (players or readers)} never touch the DSL but experience the final interactive narrative; they are directly affected by consistency, clarity, and the absence of softlocks or unreachable endings.
+  \item[A5. Community and extensibility (indirect).] \textit{Modders} and \textit{community authors} extend stories or adapt generated artefacts; they benefit from a clear model (XMI) and from a generated runner whose embedded \texttt{STORY = \{ ... \}} data literal is easy to inspect and regenerate. \textit{Educators and researchers} use the pipeline and its artefacts as a case study for DSL engineering, model checking, and reproducibility.
+\end{description}
+
+\subsubsection*{Examples Inside the Domain}
+
+\begin{itemize}
+  \item \textit{Item-gated adventure}. A detective story in which the player must explore rooms, gather evidence as Inventory Items (\texttt{Murder Weapon}, \texttt{Motive Diary}), and confront a suspect. The ``Accuse the Suspect'' choice only becomes available once both items have been collected, which maps cleanly onto verifying that locked scenes are never entered without their required items.
+  \item \textit{Medical simulation}. A training scenario in which a student makes sequential choices to treat a patient. A Variable tracks the patient's condition and intervention options become available depending on thresholds.
+\end{itemize}
+
+\subsubsection*{Counter-Examples Outside the Domain}
+
+\begin{itemize}
+  \item \textit{Physics-based climber}. A game built on physics simulation, continuous spatial movement, and collision detection rather than discrete state transitions falls outside the scope.
+  \item \textit{RPG combat system}. Turn-based combat with rich enemy AI mixes state transitions and item gates with continuous numeric balancing and tactical decisions that go beyond a single narrative graph.
+\end{itemize}
+
+\subsection{Use Case Scenarios}
+\label{sec:domain:use-cases}
+
+Five representative use cases drive both the metamodel design and the test coverage. Each is described in terms of the situation, the model configuration, and the expected behaviour from the toolchain.
+
+\subsubsection*{UC1: Basic Branching Narrative}
+
+\textit{Situation.} A designer wants a simple story in which the reader reaches a crossroad and picks between a left and a right path, leading to two different outcomes.
+
+\textit{Configuration.} A Story with one StartScene (\texttt{Crossroads}), two EndScenes (\texttt{Safe Village}, \texttt{Wolf Lair}), and two Choices attached to the StartScene pointing at the respective targets.
+
+\textit{Expected behaviour.} EVL accepts the model (no dead ends, unique identifiers). The generated HTML runner displays \texttt{Crossroads} with two clickable choices; selecting one navigates to the corresponding outcome.
+
+\subsubsection*{UC2: Inventory-Gated Progression}
+
+\textit{Situation.} A detective mystery in which the player cannot confront the suspect without first finding the \texttt{Motive Diary}.
+
+\textit{Configuration.} An Item \texttt{Motive Diary}; a Scene \texttt{Search Study} grants the item on entry; a Scene \texttt{Interrogation} carries a Choice ``Accuse Suspect'' guarded by a Condition that requires the Item to be in inventory.
+
+\textit{Expected behaviour.} In the runner, ``Accuse Suspect'' is disabled (greyed out) when the player reaches \texttt{Interrogation} without having visited \texttt{Search Study}. If no path to \texttt{Search Study} exists at all, EVL flags the gated choice as structurally unreachable before code generation.
+
+\subsubsection*{UC3: Detecting Unreachable Branches}
+
+\textit{Situation.} A developer editing a complex medical simulation accidentally creates an ending \texttt{Patient Recovers} but forgets to point any Choice at it.
+
+\textit{Configuration.} A Story containing an EndScene \texttt{Patient Recovers}, with no Choice anywhere in the model specifying it as a target.
+
+\textit{Expected behaviour.} During validation, the EVL reachability rule (C9) flags \texttt{Patient Recovers} as an orphan node. The author receives an error report before artefact generation, so the broken narrative never reaches the runner.
+
+\subsubsection*{UC4: A Mentor, a Trainee, and a Hard Conversation}
+
+\textit{Situation.} A two-chapter training story. A young trainee meets a veteran coach and every reply either earns trust or loses it. By the end of Chapter 2 the trainee must have earned enough trust to succeed; otherwise the story ends in failure.
+
+\textit{Configuration.} Two Characters, \texttt{Trainee} (Protagonist) and \texttt{Coach} (the speaker of the dialogue scenes). One Variable \texttt{trust : Int [0..10]} with \texttt{initialValue = 5}. Scenes split across Chapter 1 (``First Meeting'') and Chapter 2 (``The Pitch''). Each reply Choice adjusts \texttt{trust} via an Effect. The closing Scene offers two Choices guarded by \texttt{trust $\geq$ 7}, leading to two EndScenes with outcomes Success and Failure respectively.
+
+\textit{Expected behaviour.} EVL checks that the characters and Protagonist are declared, that chapters are unique and cover every Scene, that \texttt{trust}'s initial value sits within its bounds, and that at least one ending is a Success.
+
+\subsubsection*{UC5: Skill-Based Dice Check with Ability Modifier}
+
+\textit{Situation.} A detective story in which searching a dimly lit study is uncertain: whether the detective spots a hidden note depends on \texttt{perception} plus a bit of luck. With practice, perception should also grow.
+
+\textit{Configuration.} One Character \texttt{Detective} (Protagonist) and one Ability \texttt{perception : Int [0..6]} with \texttt{initialValue = 3}. The Scene \texttt{search\_study} (``Search the Study'') offers a Choice ``Perception the bookshelf DC'' carrying a DiceCheck: \texttt{diceCount = 1}, \texttt{sides = 20}, \texttt{difficulty = 12}, \texttt{operator = $\geq$}, \texttt{modifiedBy = perception}. On success the Choice navigates to \texttt{hidden\_note\_found} and an Effect increments \texttt{perception} by 1 (capped by \texttt{max}); on failure it navigates to \texttt{nothing\_here}. A separate unguarded Choice ``Leave the study'' navigates to \texttt{left\_study}.
+
+\textit{Expected behaviour.} The runner resolves the DiceCheck branch as a non-deterministic Success/Failure split (the pivot drops the arithmetic, so the runtime uses a 50/50 coin flip). EVL validates that \texttt{perception} is declared as an Ability, both target Scenes exist, and the Effect respects \texttt{perception.max}. NuSMV verifies that the \texttt{hidden\_note\_found} branch is reachable in principle.
+
+\begin{table*}[t]
+\centering
+\small
+\caption{Overview of the five representative use cases and the features they exercise.}
+\label{tab:uc-overview}
+\begin{tabular}{|p{0.18\linewidth}|p{0.45\linewidth}|p{0.28\linewidth}|}
+\hline
+\textbf{Use Case} & \textbf{Description} & \textbf{Key Features Exercised} \\
+\hline
+UC1: Basic branching & A crossroads with two deterministic paths leading to different outcomes. & StartScene, EndScene, deterministic Choice. \\
+\hline
+UC2: Inventory-gated & A mystery in which the detective must collect evidence before confronting a suspect. & Item, Condition guard, unreachable-path validation. \\
+\hline
+UC3: Unreachable branches & A model with an ending scene that no choice targets, triggering EVL error C9. & Validation (reachability), authoring error detection. \\
+\hline
+UC4: Variable trust & A mentorship story whose replies raise or lower a trust variable; the Success ending is reachable only if trust is high enough. & Variable, Chapter structure, conditional endings. \\
+\hline
+UC5: Skill-based dice & A detective searches a room; the outcome depends on a 1d20 + perception roll. & Ability, DiceCheck, DiceSuccess / DiceFailure branches. \\
+\hline
+\end{tabular}
+\end{table*}
+
+\subsection{Domain Concept Model}
+\label{sec:domain:concepts}
+
+The primary domain concepts form a scene graph wrapped in a Story, decorated with characters and state properties, and connected by Choices that may carry Conditions, Effects, and DiceChecks. Figure~\ref{fig:concept-uml} shows the UML class diagram. The dictionary below records the intent of each concept in domain terms.
+
+\begin{figure}[H]
+\centering
+\figplaceholder{mermaid_uml.png}{Domain concept UML class diagram (Story, Chapter, Scene/StartScene/EndScene, Choice, Character, StateProperty hierarchy, Condition, Effect, DiceCheck).}
+\caption{Domain concept model. UML class diagram of the primary narrative entities and their relationships.}
+\Description{UML class diagram of the StoryFlowDSL domain concept model.}
+\label{fig:concept-uml}
+\end{figure}
+
+\subsubsection*{Concept Dictionary}
+
+\begin{description}
+  \item[Story.] Root container for the interactive narrative. Holds \texttt{title}, \texttt{author}, and a short \texttt{description} (synopsis surfaced in generated artefacts).
+  \item[Chapter.] Ordered grouping of Scenes for authoring structure. A pure container; flattened by ETL into the pivot transition system with no runtime effect.
+  \item[Scene.] Narrative node with a unique \texttt{id}, a short \texttt{title} (used as label in the editor and as HTML header), and \texttt{text} (multi-paragraph narrative body).
+  \item[StartScene / EndScene.] Specialised Scenes. StartScene is the unique entry point; EndScene is terminal and carries an \texttt{outcome}.
+  \item[EndingOutcome.] One of \texttt{Success}, \texttt{Failure}, \texttt{Neutral}; enables typed verification properties such as ``a Success ending is reachable''.
+  \item[Choice.] Ordered branching option on a Scene; has a player-visible \texttt{text}, navigates to a target Scene, may be guarded by Conditions (AND-conjoined), and may trigger Effects when taken. A Choice may optionally carry a DiceCheck as an alternative, probabilistic resolution path.
+  \item[Character.] Narrative entity. The Story declares the full cast; \texttt{type : CharacterType} classifies each character as \texttt{Protagonist}, \texttt{NPC}, or \texttt{Antagonist}. NPCs appear as \texttt{Scene.speaker} and carry no independent state, which keeps the verifier's state space bounded.
+  \item[StateProperty.] Abstract parent of game-state entities, with three concrete kinds:
+  \begin{itemize}
+    \item \textit{Item}: boolean inventory flag (held / not held); used for keys, evidence, quest objects.
+    \item \textit{Variable}: typed narrative or world state. \texttt{type : Int $\mid$ Bool}; \texttt{initialValue}; optional \texttt{min}/\texttt{max} bounds for \texttt{Int} (bounds enable a finite NuSMV encoding). Models things that change as the world evolves, e.g.\ \texttt{trust}, \texttt{alarm\_raised}, \texttt{gold}.
+    \item \textit{Ability}: a bounded integer capturing a Protagonist skill (e.g.\ \texttt{perception}, \texttt{persuasion}). Always referenced by DiceCheck modifiers, and may also be read by Conditions or mutated by Effects.
+  \end{itemize}
+  \item[Condition.] Guard on a Choice: an \texttt{operator} comparing a StateProperty against a \texttt{value}. Multiple Conditions on one Choice are AND-conjoined; OR-semantics is recovered by duplicating the Choice with alternative guards.
+  \item[Effect.] State mutation (\texttt{action} + \texttt{value} applied to a StateProperty), attachable to Scene entry or Choice taking.
+  \item[DiceCheck.] Probabilistic gate attached to a Choice. Rolls \texttt{diceCount} dice of \texttt{sides} faces, adds the chosen Ability as a modifier, and compares the total against \texttt{difficulty} using \texttt{operator}. Has a mandatory \texttt{failureTarget} Scene for the failure branch.
+\end{description}
+
+\subsection{Feature Model}
+\label{sec:domain:features}
+
+The feature model captures the variability of the DSL: which concepts must appear in every well-formed story, which are optional authoring conveniences, and which cross-tree dependencies must hold. Figure~\ref{fig:feature-model} shows the diagram.
+
+\begin{figure}[H]
+\centering
+\figplaceholder{feature_model.png}{Feature model. Mandatory, optional, OR, and XOR features with cross-tree dependencies (DiceRule requires Abilities; Condition and SideEffect require StateProperties).}
+\caption{Feature model of StoryFlowDSL, with cross-tree dependencies.}
+\Description{Feature model diagram of StoryFlowDSL.}
+\label{fig:feature-model}
+\end{figure}
+
+\subsubsection*{Feature Outline}
+
+A textual summary of the same tree:
+
+\begin{itemize}
+  \item \textbf{Story} (root, mandatory).
+  \begin{itemize}
+    \item \textbf{NarrativeStructure} (mandatory): exactly one StartScene; one or more Scenes, each with one or more Choices; one or more EndScenes, each carrying exactly one EndingOutcome (Success $\mid$ Failure $\mid$ Neutral, XOR).
+    \item \textbf{Characters} (mandatory): exactly one Protagonist; optional NPCs and Antagonists.
+    \item \textbf{StateProperties} (optional): Item, Variable, and Abilities form an OR group (at least one must be present if the parent is selected).
+    \item \textbf{Chapters} (mandatory, one or more): each Chapter contains one or more Scenes.
+    \item \textbf{Choice sub-features} (all independently optional): Condition, SideEffect (\texttt{onSceneEntry} or \texttt{onChoiceTaken}, OR), and DiceRule.
+  \end{itemize}
+\end{itemize}
+
+\subsubsection*{Cross-tree Constraints}
+
+\begin{itemize}
+  \item \textbf{DiceRule requires Abilities.} A DiceRule resolves as \texttt{roll + modifier}, where the modifier is always an Ability; declaring a DiceRule therefore obliges at least one Ability.
+  \item \textbf{Condition requires StateProperties.} A guard is always evaluated against some declared Item, Variable, or Ability.
+  \item \textbf{SideEffect requires StateProperties.} An effect always mutates some declared StateProperty.
+\end{itemize}
+
+\subsubsection*{Rationale for Key Choices}
+
+\begin{itemize}
+  \item \textit{StateProperties is optional, not mandatory.} UC1 is a valid model with zero declared state. A plain branching narrative needs only Scenes, Choices, a Start, and an End. Forcing state declarations would rule it out.
+  \item \textit{Three distinct StateProperty kinds, joined by OR.} Item, Variable, and Ability are semantically different (boolean possession vs.\ world or narrative state vs.\ Protagonist skill). Real narratives combine them freely: UC2 uses Items, UC4 uses a Variable, UC5 uses an Ability.
+  \item \textit{Only the Protagonist is a mandatory character.} NPCs and Antagonists are optional authoring conveniences; a story with only the Protagonist is legitimate.
+  \item \textit{All three Choice sub-features are independently optional.} A Choice may carry none (simple branching), only a Condition (state-gated), only a SideEffect, only a DiceRule, or any combination. Modelling them as OR would wrongly forbid the simple Choice case.
+  \item \textit{EndingOutcome is XOR.} Each EndScene has exactly one outcome classification, which keeps verification properties crisp (e.g.\ ``at least one reachable Success ending exists'').
+  \item \textit{Chapters is mandatory.} Chapter is the structural container of Scenes; single-chapter stories use one default Chapter (e.g.\ ``Main''), and the ETL flattens chapters at zero runtime cost.
+  \item \textit{DiceRule requires Abilities is drawn explicitly.} A DiceRule that could not reference any declared Ability would be semantically incomplete; the cross-tree edge makes the obligation hard.
+\end{itemize}
+
+\subsection{Domain Constraints and Rules}
+\label{sec:domain:constraints}
+
+The following semantic invariants must hold for any valid StoryFlowDSL model. They are grouped by the concept they constrain; the implementation in EVL (Section~\ref{sec:evl}) realises them as 36 atomic checks organised into 24 logical groups.
+
+\subsubsection*{Core Structural Constraints}
+\begin{itemize}
+  \item A Story must contain exactly one StartScene and at least one EndScene.
+  \item Every Scene has a unique identifier; every Choice navigates to an existing Scene.
+  \item Every non-ending Scene provides at least one Choice; EndScenes provide none.
+  \item All Scenes (and all EndScenes specifically) must be reachable from the StartScene.
+  \item Every Scene belongs to exactly one Chapter (Chapter is the mandatory containment parent of Scene).
+\end{itemize}
+
+\subsubsection*{Character Constraints}
+\begin{itemize}
+  \item Exactly one Character has \texttt{type = Protagonist}.
+  \item Every referenced Character (e.g.\ via \texttt{Scene.speaker}) is declared in the Story.
+\end{itemize}
+
+\subsubsection*{StateProperty Constraints}
+\begin{itemize}
+  \item Item, Variable, and Ability names are unique across the Story.
+  \item Variables and Abilities respect their declared bounds: \texttt{min $\leq$ initialValue $\leq$ max}.
+\end{itemize}
+
+\subsubsection*{Condition Constraints}
+\begin{itemize}
+  \item Every Condition references an existing StateProperty.
+  \item The value used in a Condition is compatible with the referenced StateProperty's type.
+  \item A Choice is only available when all its Conditions evaluate to true (AND).
+\end{itemize}
+
+\subsubsection*{Effect Constraints}
+\begin{itemize}
+  \item Every Effect references an existing StateProperty.
+  \item Effects should not produce values outside the bounds of the target Variable or Ability; this is reported as a warning (an EVL critique) rather than a blocking error.
+  \item Effects on a Scene trigger on entry; Effects on a Choice trigger when the Choice is taken.
+\end{itemize}
+
+\subsubsection*{DiceCheck Constraints}
+\begin{itemize}
+  \item DiceCheck parameters are valid: \texttt{sides $\geq$ 2} and \texttt{diceCount $\geq$ 1}.
+  \item The \texttt{difficulty} value is consistent with the dice range.
+  \item Every DiceCheck references a declared Ability via \texttt{modifiedBy}.
+\end{itemize}
+
+\subsubsection*{Cross-tree Semantic Constraints}
+\begin{itemize}
+  \item Using a Condition requires at least one declared StateProperty.
+  \item Using a DiceCheck requires at least one declared Ability.
+\end{itemize}
+
+\subsubsection*{Additional Quality Constraints}
+\begin{itemize}
+  \item No infinite loops without an exit path; every declared EndScene should be reachable.
+  \item Scenes have non-empty narrative text; Choices in the same Scene have distinct labels; Chapters contain at least one Scene.
+  \item At least one reachable EndScene has \texttt{outcome = Success}.
+  \item A DiceCheck must be satisfiable: \texttt{difficulty $\leq$ diceCount $\times$ sides + Ability.max}, so that the success branch is reachable in principle.
+\end{itemize}
+
+\subsection{Functional Requirements}
+\label{sec:domain:fr}
+
+\begin{itemize}
+  \item \textbf{FR1, Story structure.} Authors can define a Story with metadata such as \texttt{title}, \texttt{author}, and \texttt{description}.
+  \item \textbf{FR2, Scenes and endings.} Authors can define StartScenes, regular Scenes, and EndScenes, including identifier, title, narrative text, and ending outcome.
+  \item \textbf{FR3, Branching choices.} Every non-ending Scene can offer one or more Choices that navigate to target Scenes.
+  \item \textbf{FR4, Chapter organisation.} Authors can group Scenes into ordered Chapters without disturbing the narrative graph.
+  \item \textbf{FR5, Characters.} Authors can declare Characters, including exactly one Protagonist.
+  \item \textbf{FR6, State properties.} Authors can declare Items, Variables, and Abilities with appropriate types and bounds.
+  \item \textbf{FR7, Guarded choices.} Authors can attach Conditions to Choices so that a Choice is available only when its required StateProperties satisfy the condition.
+  \item \textbf{FR8, State-changing effects.} Authors can attach Effects to Scene entry or Choice selection, modifying Items, Variables, or Abilities.
+  \item \textbf{FR9, Dice-based checks.} Authors can define DiceChecks with dice count, sides, difficulty, operator, and a mandatory Ability modifier.
+  \item \textbf{FR10, Generation and verification.} The language carries enough information to generate playable artefacts (HTML/JS runner) and to derive a graph-based pivot model for validation and verification.
+\end{itemize}
+
+\subsection{Non-functional Requirements}
+\label{sec:domain:nfr}
+
+\paragraph{Usability.}
+The language should be approachable for non-programmer narrative designers. Models should remain understandable even for large story graphs, and the graphical editor should make creation and modification intuitive.
+
+\paragraph{Safety and correctness.}
+Invalid models must be detected before code generation (broken references, unreachable Scenes, undefined Variables, or invalid Conditions). Validation must guarantee that the generated story is structurally correct and playable.
+
+\paragraph{Maintainability.}
+The metamodel should be modular and extensible so that new features can be added incrementally. The split between high-level and pivot supports independent evolution of authoring concepts and transformations.
+
+\paragraph{Traceability.}
+Generated artefacts must correspond unambiguously to the source model. It must be possible to trace generated elements back to their origin (Scenes, Choices, Conditions), and transformations must preserve the semantic meaning of the original model.
+
+\paragraph{Consistency.}
+All cross-references (Scene $\rightarrow$ Scene, Choice $\rightarrow$ StateProperty, etc.) must remain consistent under editing, and the DSL must enforce naming and structural consistency across the entire model.
+
+\section{Metamodel Design}
+\label{sec:meta}
+
+\subsection{Two-Language Architecture}
+\label{sec:meta:two-lang}
+
+The project uses a two-metamodel architecture: a high-level authoring language (\texttt{story\_flow\_dsl.ecore}) and a pivot computation and verification language (\texttt{story\_flow\_pivot.ecore}).
+
+A single metamodel cannot serve both goals at once. Authoring wants a rich vocabulary, narrative metadata, role-aware classes, and editor support; verification wants a small, flat transition system in which only state-affecting elements appear. The split keeps both concerns clean. Narrative designers author and validate the high-level model, the ETL step transforms it into the pivot, and the pivot is never edited by hand: it is generated by the transformation and consumed by the code generator and the model checker.
+
+The boundary between the two languages is precise. The high-level model owns the authoring concerns: narrative metadata, structural grouping under \texttt{Chapter}, the \texttt{Character} hierarchy, the three \texttt{StateProperty} subclasses, and the full \texttt{DiceCheck} mechanic. The pivot owns operational semantics: \texttt{State}s, guarded \texttt{Transition}s (Deterministic, DiceSuccess, DiceFailure), and typed \texttt{StateVar}s. \texttt{Chapter}, \texttt{Character}, the \texttt{Item}/\texttt{Variable}/\texttt{Ability} distinction, and the dice arithmetic are dropped at the boundary, either because they have no behavioural effect or because they carry no verification value once well-formedness has been established statically. The detailed class lists for each side appear in Sections~\ref{sec:meta:hl} and~\ref{sec:meta:pivot}.
+
+\subsection{High-Level Metamodel (story\_flow\_dsl.ecore)}
+\label{sec:meta:hl}
+
+The high-level metamodel contains 14 EClasses and 5 EEnums, closely mirroring the UML concept model from Section~\ref{sec:domain:concepts}. Figure~\ref{fig:hl-metamodel} shows the class diagram.
+
+\begin{figure}[H]
+\centering
+\figplaceholder{highlevel_metamodel.png}{High-level metamodel class diagram (Story, Chapter, Scene + StartScene + EndScene, Choice, Character, StateProperty hierarchy, Condition, Effect, DiceCheck and the five enums).}
+\caption{High-level metamodel (\texttt{story\_flow\_dsl.ecore}) class diagram.}
+\Description{Class diagram of the StoryFlowDSL high-level metamodel.}
+\label{fig:hl-metamodel}
+\end{figure}
+
+The fourteen EClasses are: \texttt{Story} (root), \texttt{Chapter}, \texttt{Scene}, \texttt{StartScene}, \texttt{EndScene}, \texttt{Choice}, \texttt{Character}, \texttt{StateProperty} (abstract), \texttt{Item}, \texttt{Variable}, \texttt{Ability}, \texttt{Condition}, \texttt{Effect}, and \texttt{DiceCheck}. The five EEnums are \texttt{EndingOutcome}, \texttt{CharacterType}, \texttt{VariableType}, \texttt{Operator}, and \texttt{ActionType}.
+
+\subsection{Key Design Decisions: High-Level Metamodel}
+\label{sec:meta:hl-decisions}
+
+The nine load-bearing decisions are grouped by concern below.
+
+\paragraph{Containment and graph shape.}
+\textbf{Story is the single EMF containment root} (H1): EMF requires one root, and every other element is naturally story-scoped. \textbf{Chapter is mandatory} (H2): every Scene lives inside some Chapter, and even one-chapter stories use a single default container, which removes a structural ambiguity for free. \textbf{\texttt{Choice.target} is a non-containment reference} (H5) so that Choices form a directed graph with converging or shared targets; a containment reference would force a tree topology.
+
+\paragraph{Scene specialisation.}
+\textbf{\texttt{StartScene} and \texttt{EndScene} are subclasses of \texttt{Scene}} (H3) so that \texttt{EndScene.outcome} lives on the subclass and EVL can target Start and End scenes directly. Scene identifiers are declared with EMF's \texttt{iD="true"} flag (H4) to give every node a stable cross-reference handle in XMI and Sirius, and uniqueness is reinforced by an EVL constraint (C4) as defence in depth.
+
+\paragraph{State properties: three kinds, one parent.}
+\textbf{Item, Variable, and Ability are three distinct \texttt{StateProperty} subclasses} (H6) rather than a single overloaded class, because they are semantically different (boolean possession vs.\ world state vs.\ Protagonist skill). Splitting them lets \texttt{DiceCheck.modifiedBy} be typed as \texttt{Ability} specifically. \textbf{Variable bounds are optional (\texttt{EIntegerObject}) and Ability bounds are mandatory (\texttt{EInt})} (H7): a Variable may model an unbounded counter, but an Ability is always used inside a dice modifier, so NuSMV needs the range upfront.
+
+\paragraph{Dice mechanics.}
+\textbf{\texttt{DiceCheck.modifiedBy} is a mandatory $1{:}1$ reference to \texttt{Ability}} (H8), enforcing the cross-tree obligation from Section~\ref{sec:domain:features} at the metamodel level. \textbf{\texttt{DiceCheck.failureTarget} is a mandatory \texttt{Scene} reference} (H9): UC5 distinguishes success and failure scenes, and pairing the failure target with the existing \texttt{Choice.target} keeps both branches first-class in the model.
+
+\paragraph{Authoring order.}
+\textbf{\texttt{Chapter.scenes} and \texttt{Scene.choices} are ordered containments} (H13). Authoring order determines generation order, so the same model always produces the same HTML button order and the same NuSMV transition order, which is important for reproducible counterexamples.
+
+\subsection{Pivot Metamodel (story\_flow\_pivot.ecore)}
+\label{sec:meta:pivot}
+
+The pivot metamodel contains 8 EClasses and 4 EEnums. Its shape mirrors a labelled transition system: \texttt{TransitionSystem} $\rightarrow$ States + Transitions + StateVars. Figure~\ref{fig:pivot-metamodel} shows the class diagram.
+
+\begin{figure}[H]
+\centering
+\figplaceholder{pivot_metamodel.png}{Pivot metamodel class diagram (TransitionSystem, State, Transition, StateVar + BoolVar + IntVar, GuardAtom, Update, plus the four enums).}
+\caption{Pivot metamodel (\texttt{story\_flow\_pivot.ecore}) class diagram.}
+\Description{Class diagram of the pivot transition-system metamodel.}
+\label{fig:pivot-metamodel}
+\end{figure}
+
+Central classes:
+
+\begin{itemize}
+  \item \texttt{TransitionSystem}: root, referencing the initial \texttt{State} and owning all \texttt{State}s, \texttt{Transition}s, and \texttt{StateVar}s.
+  \item \texttt{State}: corresponds to a Scene; carries a \texttt{terminal} flag, an \texttt{outcome} (for formal properties), and \texttt{onEntry} updates.
+  \item \texttt{Transition}: a guarded edge with a \texttt{TransitionKind} (Deterministic, DiceSuccess, or DiceFailure), source and target States, AND-conjoined \texttt{guards}, and \texttt{updates}.
+  \item \texttt{StateVar} (abstract): refined as \texttt{BoolVar} or \texttt{IntVar} with \texttt{initialValue} and optional bounds.
+  \item \texttt{GuardAtom} and \texttt{Update}: atomic guard condition and state mutation respectively.
+\end{itemize}
+
+\subsection{Key Design Decisions: Pivot Metamodel}
+\label{sec:meta:pivot-decisions}
+
+\paragraph{Dice as non-determinism (P1).}
+A \texttt{DiceCheck} becomes a pair of transitions whose \texttt{TransitionKind} is \texttt{DiceSuccess} or \texttt{DiceFailure}. The arithmetic parameters (\texttt{sides}, \texttt{diceCount}, \texttt{difficulty}, \texttt{operator}, \texttt{modifiedBy}) are not preserved; NuSMV only needs to know that both branches are firable to check reachability. Quantitative dice math is therefore a future-work item, not a current pivot concern.
+
+\paragraph{Flat state vector (P2).}
+The state of the running narrative is a tuple: the current \texttt{State} plus one slot per declared \texttt{StateVar} (\texttt{BoolVar} or \texttt{IntVar}). This maps directly to NuSMV \texttt{VAR} declarations and avoids any hidden indirection.
+
+\paragraph{Drop what doesn't move the state (P3).}
+Chapter and Character disappear at the boundary: Chapter is purely a structural grouping with no runtime effect, and Character has no behavioural state. \texttt{Scene.speaker} is dropped for the same reason; the HTML runner consumes only the pivot, so dialogue attribution simply does not surface.
+
+\paragraph{Preserve outcome and terminal flag (P4).}
+\texttt{State.outcome} and \texttt{State.terminal} are kept because the central verification property is \texttt{EF (terminal $\land$ outcome = Success)}; without those fields on the pivot state, NuSMV cannot express ``a Success ending is reachable''.
+
+\paragraph{Initial state (P5).}
+The initial state is encoded as \texttt{TransitionSystem.initial : State[1]} and each \texttt{StateVar} carries its own \texttt{initialValue}. There is no separate \texttt{Binding} class: the entry state and the variable bindings are independent containers, both at the top level.
+
+\paragraph{Effect attachment (P6).}
+Scene-entry effects map to \texttt{State.onEntry}; choice-take effects map to \texttt{Transition.updates}. Anchoring entry effects on the state avoids a special case for the start scene (which has no incoming transition) and lets the design permit entry effects even on terminal states.
+
+\paragraph{Flattened guards (P7).}
+Multiple Conditions on one Choice flatten into \texttt{Transition.guards : GuardAtom[*]} with implicit AND semantics. There is no intermediate \texttt{Guard} wrapper class.
+
+\paragraph{Self-contained enums (P8).}
+The pivot defines its own enums (\texttt{EndingOutcome}, \texttt{Operator}, \texttt{ActionType}, \texttt{TransitionKind}) so that the verification artefact does not depend on the authoring-language package URI. Literal names match the high-level enums for clean ETL traceability.
+
+\subsection{High-Level to Pivot Mapping}
+\label{sec:meta:mapping}
+
+The mapping is largely one to one, organised here by element family rather than as a flat table.
+
+\paragraph{Story and scenes.}
+\texttt{Story} becomes a \texttt{TransitionSystem} whose \texttt{name} is taken from \texttt{Story.title}. \texttt{Story.author} and \texttt{Story.description} have no pivot slot and are dropped. \texttt{Chapter} is flattened, hoisting its scenes directly into \texttt{TransitionSystem.states}. A regular \texttt{Scene} or \texttt{StartScene} becomes a \texttt{State} with \texttt{terminal = false}; \texttt{StartScene} also sets \texttt{TransitionSystem.initial}. An \texttt{EndScene} becomes a terminal \texttt{State} (\texttt{terminal = true}) carrying \texttt{outcome} verbatim.
+
+\paragraph{Choices and dice.}
+A \texttt{Choice} without a \texttt{DiceCheck} maps to one \texttt{Deterministic} \texttt{Transition}; guards come from its \texttt{Condition}s and updates from its on-take \texttt{Effect}s. A \texttt{Choice} carrying a \texttt{DiceCheck} expands into two transitions instead: a \texttt{DiceSuccess} going to \texttt{Choice.target} and a \texttt{DiceFailure} going to \texttt{DiceCheck.failureTarget}, with the dice arithmetic parameters intentionally dropped.
+
+\paragraph{State properties.}
+The three high-level \texttt{StateProperty} kinds collapse into two pivot variables:
+
+\begin{itemize}
+  \item \texttt{Item} $\rightarrow$ \texttt{BoolVar} with \texttt{initialValue = false} (held / not-held semantics).
+  \item \texttt{Variable \{type = Bool\}} $\rightarrow$ \texttt{BoolVar}, initial value copied.
+  \item \texttt{Variable \{type = Int\}} and \texttt{Ability} $\rightarrow$ \texttt{IntVar}. Variable bounds are copied when declared and widened to a default range when absent (the pivot \texttt{IntVar} requires finite bounds); Ability bounds are always present and copied verbatim.
+\end{itemize}
+
+\paragraph{Guards and updates.}
+Each \texttt{Condition} becomes a \texttt{GuardAtom} on the owning Transition; multiple Conditions on a Choice flatten into the AND-conjoined \texttt{guards} list. An \texttt{Effect} on a Choice becomes an \texttt{Update} on the owning Transition; an \texttt{Effect} on a Scene becomes an \texttt{Update} on \texttt{State.onEntry}.
+
+\paragraph{Dropped at the boundary.}
+\texttt{Chapter}, \texttt{Character}, \texttt{Scene.speaker}, \texttt{Scene.text}, the DiceCheck arithmetic parameters (\texttt{sides}, \texttt{diceCount}, \texttt{difficulty}, \texttt{operator}, \texttt{modifiedBy}), and the \texttt{Item}/\texttt{Variable}/\texttt{Ability} distinction itself. Each of these has either no behavioural meaning or no verification value once well-formedness has been checked statically by EVL.
+
+\section{Graphical Editor (Sirius)}
+\label{sec:editor}
+
+\subsection{Overview}
+\label{sec:editor:overview}
+
+A graphical editor was implemented in Eclipse Sirius and packaged as the plug-in project \texttt{Story\_Flow\_S3}, whose \texttt{.odesign} file holds the \textit{storyflow} viewpoint specification. It gives narrative authors a visual, drag-and-drop interface for creating and editing \texttt{story\_flow\_dsl.ecore} instances without hand-editing XMI. The diagram type \textit{StoryFlowDiagram} is rooted at the \texttt{Story} EClass; an author instantiates one by right-clicking a Story instance in the Model Explorer and selecting \textit{New Representation $\rightarrow$ StoryFlow Diagram}. The editor covers every high-level concept (Chapter, Scene and its subtypes, Choice, DiceCheck, Condition, Character, the three StateProperty subclasses, and Effect), so a complete model can be built graphically before validation or transformation.
+
+\subsection{Visual Notation}
+\label{sec:editor:visual}
+
+A consistent colour-coding scheme communicates element types and semantic states at a glance.
+
+\begin{table}[H]
+\centering
+\small
+\caption{Sirius visual notation reference.}
+\label{tab:visual-notation}
+\begin{tabular}{|p{0.30\linewidth}|p{0.30\linewidth}|p{0.30\linewidth}|}
+\hline
+\textbf{Element} & \textbf{Visual Style} & \textbf{Representing} \\
+\hline
+Chapter & Grey flat container & Structural grouping of scenes. \\
+\hline
+Scene (regular) & Light blue flat container & Standard narrative node. \\
+\hline
+StartScene & Light yellow container & Unique entry point. \\
+\hline
+EndScene: Success & Dark green (white text) & Successful story outcome. \\
+\hline
+EndScene: Failure & Red (white text) & Failed story outcome. \\
+\hline
+EndScene: Neutral & Orange & Neutral story outcome. \\
+\hline
+Character & Light green node (magician icon) & Declared story character. \\
+\hline
+Variable & Yellow node (panel icon) & Narrative or world state variable. \\
+\hline
+Ability & Light purple node (skill icon) & Protagonist skill attribute. \\
+\hline
+Item & Light red node (key icon) & Boolean inventory item. \\
+\hline
+EffectNode & Small yellow rectangle inside scene & Displays entry-triggered state mutations. \\
+\hline
+Choice (normal) & Solid dark brown edge & Unconditional deterministic transition. \\
+\hline
+Choice (guarded) & Dashed purple edge & Condition-guarded transition. \\
+\hline
+Dice success path & Dashed dark green edge & DiceSuccess branch. \\
+\hline
+Dice failure path & Dashed red edge & DiceFailure branch. \\
+\hline
+\end{tabular}
+\end{table}
+
+Scenes with \texttt{onEntry} effects display a \texttt{[fx]} suffix in their label (e.g.\ ``The Dark Corridor [fx]''), making entry-triggered state mutations visible at a glance. DiceCheck choices always produce two visible edges (one for success, one for failure), making probabilistic branching fully explicit in the diagram.
+
+\begin{figure}[H]
+\centering
+\figplaceholder{sirius_uc1.png}{Sirius UC1 Crossroads diagram (start scene, two deterministic choices, two end scenes).}
+\caption{Sirius graphical editor: the UC1 Crossroads instance (start scene plus two deterministic choices).}
+\Description{Sirius diagram showing UC1.}
+\label{fig:sirius-uc1}
+\end{figure}
+
+\begin{figure}[H]
+\centering
+\figplaceholder{sirius_uc5.png}{Sirius UC5 Dice Search diagram (start scene with a DiceCheck producing paired green and red dashed edges, plus an unguarded leave choice).}
+\caption{Sirius graphical editor: the UC5 Dice Search instance, showing the paired DiceSuccess (green) and DiceFailure (red) edges of a single DiceCheck.}
+\Description{Sirius diagram showing UC5 dice search.}
+\label{fig:sirius-uc5}
+\end{figure}
+
+\begin{figure}[H]
+\centering
+\figplaceholder{sirius_mansion.png}{Sirius Haunted Mansion demo (10 scenes, normal and guarded edges, dice success and failure edges, character and state-property nodes, entry effects).}
+\caption{Sirius graphical editor: the Mansion demo exercising every component in a single diagram (containers, scenes, characters, state properties, normal and guarded choices, dice paths, and entry effects).}
+\Description{Sirius diagram showing the Haunted Mansion demo.}
+\label{fig:sirius-mansion}
+\end{figure}
+
+\subsection{Palette Tools}
+\label{sec:editor:palette}
+
+All authoring tools are grouped under the \textit{StoryFlow Tools} palette section and split into three families.
+
+\begin{itemize}
+  \item \textbf{Container and node creation.} Container tools place Chapter, StartScene, Scene, and EndScene inside the diagram. Node tools place Character, Ability, Variable, and Item at the Story level (floating outside any chapter).
+  \item \textbf{Edge creation.} \textit{Choice} draws an unconditional transition; \textit{Condition} draws a guarded purple-dashed transition that maps directly to the underlying \texttt{Condition} object; the two-step \textit{Dice Success Path} followed by \textit{Dice Failure Path} produces the paired DiceSuccess and DiceFailure edges of a DiceCheck.
+  \item \textbf{Effects.} A \textit{Scene Entry Effect} tool creates an \texttt{Effect} on the targeted scene's \texttt{onEntry}; the effect appears as a small yellow rectangle nested inside that scene container.
+\end{itemize}
+
+Numeric parameters (dice sides, difficulty, modifier, condition value, effect action) are refined via the Properties View Semantic tab after creation.
+
+\subsection{Design Decisions}
+\label{sec:editor:decisions}
+
+Scenes are represented as sub-containers rather than plain nodes so that an \texttt{EffectNode} can be nested visually inside its owning scene. \texttt{ConditionEdge} maps directly to the underlying \texttt{Condition} object so that a single click in the diagram selects the Condition and the Properties View immediately exposes \texttt{checks}, \texttt{operator}, and \texttt{value}. DiceCheck rendering produces two visible edges (success and failure) by design so that probabilistic branching is never hidden behind property panels. Conditional label suffixes (\texttt{[if]}, \texttt{[SUCCESS]}, \texttt{[FAIL]}, \texttt{[fx]}) communicate structural information inline without forcing the author to inspect each element individually.
+
+\section{Model Validation (EVL)}
+\label{sec:evl}
+
+\subsection{Overview}
+\label{sec:evl:overview}
+
+Model validation is implemented in the Epsilon Validation Language (EVL). The constraint file \texttt{story\_flow.evl} contains \textbf{36 atomic EVL constraints organised into 24 logical groups}, where four of the groups expand into several atomic checks each. Validation is launched from the Eclipse \textit{Validate} menu on a high-level XMI. Every constraint violation is an error that blocks the pipeline, so the ETL step refuses to consume a model that any constraint has flagged, and only EVL-clean models reach transformation, code generation, and formal verification. One further check, the effect-bounds rule, is implemented as a critique (a warning) rather than a hard error, since it reports a value that would leave the declared bounds only when applied to the initial state.
+
+\subsection{Constraint Overview}
+\label{sec:evl:families}
+
+The constraints fall into three families.
+
+\paragraph{Structural.}
+The skeleton of every valid story: exactly one StartScene and at least one EndScene per Story; unique identifiers for scenes, chapters, characters, and state properties; every chapter contains at least one scene; every non-terminal scene exposes at least one Choice; EndScenes have no outgoing Choices; every Choice targets a Scene in the same Story; scenes carry non-empty title and text; and Choices within the same scene have distinct labels.
+
+\paragraph{Semantic.}
+Type-correctness and intent: exactly one Protagonist; at least one EndScene with \texttt{outcome = Success}; initial values respect declared min and max bounds; Bool Variables use only 0 or 1; Conditions and Effects only reference declared StateProperties and use values compatible with their type; DiceCheck parameters are valid and the success branch is satisfiable; and every \texttt{Scene.speaker} resolves to a declared Character.
+
+\paragraph{Playability.}
+Reachability properties on the directed graph: every Scene must be reachable from the StartScene, and at least one Success EndScene must be reachable from the StartScene (not merely declared in isolation).
+
+\section{Transformation and Code Generation}
+\label{sec:codegen}
+
+\subsection{Model Transformation (ETL)}
+\label{sec:codegen:etl}
+
+The transformation from the high-level authoring model to the pivot is implemented in the Epsilon Transformation Language (ETL), a rule-based model-to-model language that declares per-element mappings between a source metamodel (\texttt{story\_flow\_dsl.ecore}) and a target metamodel (\texttt{story\_flow\_pivot.ecore}). The single transformation file \texttt{StoryFlow2Pivot.etl} declares one rule per concept; the Epsilon runtime evaluates each rule against the source instance and assembles the target instance, while preserving identifiers so that every pivot element traces back to its high-level origin without a separate trace model.
+
+\subsubsection{Transformation Rules}
+
+The rules declared in \texttt{StoryFlow2Pivot.etl} are:
+
+\begin{itemize}
+  \item \textbf{StoryToTransitionSystem.} Root rule. Creates the \texttt{TransitionSystem} from the high-level \texttt{Story} and copies \texttt{Story.title} into its \texttt{name}.
+  \item \textbf{StartSceneToState.} Creates a pivot \texttt{State} from a \texttt{StartScene} and sets it as \texttt{TransitionSystem.initial}.
+  \item \textbf{RegularScene.} Creates a non-terminal \texttt{State} for non-Start, non-End Scenes, preserving \texttt{id} and \texttt{title}.
+  \item \textbf{EndSceneToState.} Creates a terminal \texttt{State} with \texttt{outcome} mapped verbatim from the high-level \texttt{EndScene}.
+  \item \textbf{SimpleChoice.} Creates one \texttt{Deterministic} Transition for Choices without a \texttt{DiceCheck}.
+  \item \textbf{DiceSuccessChoice and DiceFailureChoice.} Together expand a single Choice carrying a \texttt{DiceCheck} into two transitions. \texttt{DiceSuccess} targets \texttt{Choice.target}; \texttt{DiceFailure} targets \texttt{DiceCheck.failureTarget}. Dice arithmetic parameters (\texttt{sides}, \texttt{diceCount}, \texttt{difficulty}, \texttt{operator}, \texttt{modifiedBy}) are intentionally dropped.
+  \item \textbf{ConditionToGuardAtom.} Maps each high-level \texttt{Condition} to a \texttt{GuardAtom} on the owning Transition. Multiple Conditions on one Choice flatten into the AND-conjoined \texttt{guards} list.
+  \item \textbf{EffectToUpdate.} Maps each \texttt{Effect} to an \texttt{Update}; the Update is attached to the owning \texttt{Transition.updates} (Choice effects) or to \texttt{State.onEntry} (Scene effects).
+  \item \textbf{ItemToBoolVar, BoolVariableToBoolVar, IntVariableToIntVar, AbilityToIntVar.} Collapse the three high-level \texttt{StateProperty} subclasses into the two pivot \texttt{StateVar} concretions (\texttt{BoolVar} or \texttt{IntVar}).
+\end{itemize}
+
+\subsubsection{Traceability}
+
+Identifiers are preserved end-to-end (\texttt{Scene.id} $\rightarrow$ \texttt{State.id}, \texttt{Scene.title} $\rightarrow$ \texttt{State.label}, \texttt{StateProperty.name} $\rightarrow$ \texttt{StateVar.name}), and enum literals (\texttt{EndingOutcome}, \texttt{Operator}, \texttt{ActionType}) are name-mapped by dedicated helpers. Per-instance trace tables for UC1 Crossroads, UC5 Dice Search, Haunted Mansion, and Market Day are recorded in the traceability artefact, documenting every Scene $\rightarrow$ State, Choice $\rightarrow$ Transition, and StateProperty $\rightarrow$ StateVar link together with the rule responsible for it.
+
+\textit{Items intentionally dropped by ETL:} Chapter (flattened into \texttt{TransitionSystem.states}), Character and \texttt{Scene.speaker} (no behavioural state), DiceCheck arithmetic parameters (decision P1: non-determinism encodes dice outcomes), and Story metadata fields (\texttt{author}, \texttt{description}; consumed by neither the pivot nor the EGL templates).
+
+\subsubsection{Transformation Validation}
+
+Generated pivot models were compared against hand-written oracle instances for the two minimum-coverage cases and traced end-to-end for the remaining two production instances:
+
+\begin{itemize}
+  \item \textit{UC1 Crossroads} (3 states, 2 deterministic transitions, no StateVars): the generated pivot is semantically equivalent to the oracle modulo default-literal serialisation.
+  \item \textit{UC5 Dice Search} (4 states, 3 transitions including 2 dice and 1 deterministic, plus 1 IntVar): DiceSuccess and DiceFailure targets, the entry effect on the terminal Success state, and the IntVar bounds all match the oracle.
+  \item \textit{Haunted Mansion} (10 states, 10 transitions, 5 variables): every Scene, Choice, and StateProperty is traced into the pivot; the verification phase then exposes two NuSMV failures on this instance (see Section~\ref{sec:verif}).
+  \item \textit{Market Day} (4 states, 3 transitions, 1 IntVar): the trace confirms that the locked Success ending receives a \texttt{GuardAtom} for \texttt{gold $\geq$ 1}, which the model checker then proves to be invariant.
+\end{itemize}
+
+\subsection{Code Generation (EGL)}
+\label{sec:codegen:egl}
+
+Code generation is implemented in the Epsilon Generation Language (EGL), a template-based language whose templates emit text by mixing static content with embedded \texttt{[\% \%]} blocks of Epsilon Object Language. An EGX coordinator script (\texttt{generate.egx}) fires two rules per \texttt{TransitionSystem} in the input pivot model, one per output file. The templates emit a \texttt{const STORY = \{ ... \}} data literal directly from \texttt{ts.states}, \texttt{ts.transitions}, and \texttt{ts.variables}, while the surrounding HTML shell and JavaScript runtime are static text in the same templates.
+
+\subsubsection{Generated Artefacts}
+
+For each \texttt{TransitionSystem}, the generator emits two files that together form a runnable story:
+
+\begin{itemize}
+  \item \texttt{index.html}: a static, dependency-free page that loads \texttt{story.js} and renders the current scene. No server is required; double-clicking it in a browser is enough to play.
+  \item \texttt{story.js}: a self-contained IIFE bundling the pivot data as a literal together with the runtime engine (state machine, guard evaluation, effect application, dice resolution).
+\end{itemize}
+
+\subsubsection{Runtime Behaviour}
+
+The HTML/JS runner implements the following runtime logic:
+
+\begin{enumerate}
+  \item The story starts at the scene marked as \texttt{TransitionSystem.initial}. The scene title (\texttt{State.label}) is displayed at the top.
+  \item The available transitions out of the current state are rendered as buttons:
+    \begin{enumerate}
+      \item A \texttt{Deterministic} transition appears as a single button, disabled when any of its guards evaluate to false.
+      \item A paired \texttt{DiceSuccess} + \texttt{DiceFailure} from the same source state appears as one \texttt{[dice]} button. On click, \texttt{Math.random() < 0.5} routes to the success or failure target.
+    \end{enumerate}
+  \item When a transition is taken, its \texttt{updates} are applied to the state vector. When a new state is entered, its \texttt{onEntry} updates are applied.
+  \item A variable strip at the bottom of the screen shows the current state-variable values for inspection.
+  \item When a terminal state is reached, an outcome badge (Success, Failure, or Neutral) is displayed alongside a Restart link.
+\end{enumerate}
+
+\begin{figure}[H]
+\centering
+\figplaceholder{cross_roads_html.png}{Generated HTML runner for UC1 Crossroads (start scene with two choice buttons).}
+\caption{Generated HTML/JS runner in the browser: UC1 Crossroads.}
+\Description{Browser screenshot of the UC1 runner.}
+\label{fig:runner-uc1}
+\end{figure}
+
+\begin{figure}[H]
+\centering
+\figplaceholder{hidden_note_html.png}{Generated HTML runner for UC5 Dice Search (start scene with the dice button and the unguarded leave choice).}
+\caption{Generated HTML/JS runner in the browser: UC5 Dice Search.}
+\Description{Browser screenshot of the UC5 runner.}
+\label{fig:runner-uc5}
+\end{figure}
+
+\begin{figure}[H]
+\centering
+\figplaceholder{markte_day_html.png}{Generated HTML runner for Market Day (variable strip showing gold, locked Success ending).}
+\caption{Generated HTML/JS runner in the browser: Market Day.}
+\Description{Browser screenshot of the Market Day runner.}
+\label{fig:runner-market}
+\end{figure}
+
+\begin{figure}[H]
+\centering
+\figplaceholder{mansion_html.png}{Generated HTML runner for the Haunted Mansion model.}
+\caption{Generated HTML/JS runner in the browser: Haunted Mansion.}
+\Description{Browser screenshot of the Mansion runner.}
+\label{fig:runner-mansion}
+\end{figure}
+
+\section{Formal Verification}
+\label{sec:verif}
+
+Formal verification uses NuSMV 2.7.1 with CTL properties. An EGL template (\texttt{Pivot2SMV.egl}) reads a pivot model and generates a \texttt{.smv} file encoding the narrative as a finite-state machine, which NuSMV then checks automatically.
+
+\subsection{Verified Properties}
+\label{sec:verif:properties}
+
+Five CTL property families (P1 to P5) are emitted automatically; the per-model spec count depends on the number of states, terminals, and locked states.
+
+\begin{table}[H]
+\centering
+\small
+\caption{CTL property catalogue. Per-instance results are summarised in Table~\ref{tab:nusmv-results}.}
+\label{tab:ctl-properties}
+\begin{tabular}{|c|p{0.42\linewidth}|l|}
+\hline
+\textbf{ID} & \textbf{Description} & \textbf{CTL Formula} \\
+\hline
+P1 & Every non-terminal state has at least one outgoing transition. & $\mathbf{AG}\, (\textit{state} = s \rightarrow \mathbf{EX}\, \top)$ \\
+\hline
+P2 & Every terminal state is reachable from the initial state. & $\mathbf{EF}\, (\textit{state} = t)$ \\
+\hline
+P3 & No eternal loop: some terminal is always reachable. & $\mathbf{AG}\, \mathbf{EF}\, (t_1 \lor \cdots \lor t_n)$ \\
+\hline
+P4 & Locked states are entered only when their guard holds. & $\mathbf{AG}\, (\textit{state} = s \rightarrow g)$ \\
+\hline
+P5 & At least one Success ending is reachable. & $\mathbf{EF}\, (s_1 \lor \cdots \lor s_m)$ \\
+\hline
+\end{tabular}
+\end{table}
+
+The test cases that exercise these properties are reported in Section~\ref{sec:test}.
+
+\subsection{Per-Instance Results}
+\label{sec:verif:results}
+
+NuSMV 2.7.1 was run on every pivot model in the suite. Table~\ref{tab:nusmv-results} summarises the verdicts per property family.
+
+\begin{table}[H]
+\centering
+\small
+\caption{NuSMV verification results per pivot instance.}
+\label{tab:nusmv-results}
+\begin{tabular}{|l|c|c|c|c|c|c|c|}
+\hline
+\textbf{Pivot model} & \textbf{Specs} & \textbf{Pass} & \textbf{Fail} & \textbf{P1} & \textbf{P2} & \textbf{P3} & \textbf{P5} \\
+\hline
+UC1\_crossroads & 5 & 5 & 0 & \checkmark & \checkmark & \checkmark & \checkmark \\
+\hline
+UC5\_dice\_search & 6 & 6 & 0 & \checkmark & \checkmark & \checkmark & \checkmark \\
+\hline
+T1\_03\_market\_day & 7 & 7 & 0 & \checkmark & \checkmark & \checkmark & \checkmark \\
+\hline
+haunted\_mansion & 13 & 11 & \textbf{2} & \checkmark & $\times$ & $\times$ & \checkmark \\
+\hline
+T4\_02\_unreachable\_success & 5 & 3 & 2 & \checkmark & $\times$ & \checkmark & $\times$ \\
+\hline
+\end{tabular}
+\end{table}
+
+P4 (locked-state guard) is emitted only when at least one state has every incoming transition guarded; it fires meaningfully on \texttt{T1\_03\_market\_day} (locked \texttt{leave\_with\_purchase} requiring \texttt{gold $\geq$ 1}) and vacuously on \texttt{haunted\_mansion}.
+
+\subsection{Counterexamples}
+\label{sec:verif:cex}
+
+The Haunted Mansion model produces two organic counterexamples on an instance that passes EMF and all 24 EVL constraint groups, which demonstrates the necessity of behavioural verification beyond static analysis.
+
+\begin{itemize}
+  \item \textbf{CEX 1 (P2: dead Success ending).} \texttt{EF (state = mystery\_solved)} returns FALSE. The high-level model declares the variable \texttt{clues\_found : 0..3} but no \texttt{Effect} ever mutates it; every entry-effect targets \texttt{courage} or \texttt{perception} instead. The guard \texttt{clues\_found $\geq$ 2} on the \texttt{library} $\rightarrow$ \texttt{mystery\_solved} transition is therefore permanently unsatisfiable. The references are type-correct, so EVL cannot detect the defect.
+  \item \textbf{CEX 2 (P3: softlock).} \texttt{AG EF (terminals)} returns FALSE. Because CEX 1 disables the only outgoing transition from \texttt{library}, the encoder's self-loop traps the system on \texttt{library} indefinitely, so no terminal remains reachable. P1 still holds (the self-loop is technically an outgoing edge), which is precisely why a separate liveness property is required.
+\end{itemize}
+
+The hand-authored \texttt{T4\_02\_unreachable\_success} provides a minimal reproducer of the dead-Success defect class (three states; the Success terminal has no incoming transition).
+
+\begin{figure}[H]
+\centering
+\figplaceholder{nusmv_cex1.png}{NuSMV stdout excerpt for CEX 1: P2 FALSE for \texttt{mystery\_solved}.}
+\caption{NuSMV output excerpt: CEX 1 (\texttt{mystery\_solved} unreachable).}
+\Description{NuSMV terminal output showing P2 failure.}
+\label{fig:cex1}
+\end{figure}
+
+\begin{figure}[H]
+\centering
+\figplaceholder{nusmv_cex2.png}{NuSMV stdout excerpt for CEX 2: P3 FALSE due to the softlock at \texttt{library}.}
+\caption{NuSMV output excerpt: CEX 2 (softlock at \texttt{library}).}
+\Description{NuSMV terminal output showing P3 failure.}
+\label{fig:cex2}
+\end{figure}
+
+\section{Testing}
+\label{sec:test}
+
+\subsection{T1: Positive Cases}
+\label{sec:test:t1}
+
+Three well-formed models exercise the full pipeline from EMF validation through NuSMV verification and HTML runner generation.
+
+\begin{itemize}
+  \item \textbf{T1\_01 (UC1 Crossroads).} A short story with 3 scenes, 2 choices, and no state. Acts as a smoke test for the full pipeline; all 5 emitted NuSMV properties pass.
+  \item \textbf{T1\_02 (UC5 Hidden Note).} A DiceCheck using \texttt{perception} (range 0..6) plus a scene-entry Effect on the Success ending. Exercises the non-deterministic dice encoding; all 6 properties pass.
+  \item \textbf{T1\_03 (Market Day).} A Condition combined with an Int Variable (\texttt{gold}) on a positive path. Fills the coverage gap left by UC1 and UC5: the player visits a market stall (\texttt{gold +1}), and the Success ending is reachable only when \texttt{gold $\geq$ 1}. All 7 properties pass, including P4 (locked-state guard).
+\end{itemize}
+
+\subsection{T2: Metamodel Failure Cases}
+\label{sec:test:t2}
+
+These models are structurally invalid and are rejected by EMF before EVL runs.
+
+\begin{itemize}
+  \item \textbf{T2\_01 (Scene missing id).} A Scene omits the mandatory \texttt{id} attribute. EMF reports: \textit{``The required feature `id' must be set''}.
+  \item \textbf{T2\_02 (Story missing chapters).} A Story has zero chapters, violating the \texttt{lowerBound=1} multiplicity on \texttt{Story.chapters}. EMF reports: \textit{``The feature `chapters' contains an invalid number of values (0); it should be at least 1''}.
+\end{itemize}
+
+\begin{figure}[H]
+\centering
+\figplaceholder{emf_t2_01.png}{EMF validation error for T2\_01 (Scene missing id).}
+\caption{EMF rejection: T2\_01 (Scene missing \texttt{id}).}
+\Description{Eclipse EMF error popup.}
+\label{fig:emf-t2-01}
+\end{figure}
+
+\begin{figure}[H]
+\centering
+\figplaceholder{emf_t2_02.png}{EMF validation error for T2\_02 (Story missing chapters).}
+\caption{EMF rejection: T2\_02 (Story with zero chapters).}
+\Description{Eclipse EMF error popup.}
+\label{fig:emf-t2-02}
+\end{figure}
+
+\subsection{T3: EVL Failure Cases}
+\label{sec:test:t3}
+
+These models are EMF-valid but violate semantic constraints enforced by EVL.
+
+\begin{itemize}
+  \item \textbf{T3\_01 (Two StartScenes).} Violates C1. EVL reports: \textit{``A Story must contain exactly one StartScene.''}
+  \item \textbf{T3\_02 (EndScene with outgoing Choice).} Violates C12. EVL reports: \textit{``EndScene `\textit{<id>}' must not provide outgoing Choices.''}
+  \item \textbf{T3\_03 (Impossible DiceCheck).} A 1d6 roll with \texttt{perception.max = 2} against \texttt{difficulty = 20}: the maximum achievable result is $1 \times 6 + 2 = 8$, so success is unreachable. Violates C16. EVL reports: \textit{``DiceCheck is impossible to satisfy: difficulty is greater than the maximum possible roll plus Ability.max.''}
+\end{itemize}
+
+\begin{figure}[H]
+\centering
+\figplaceholder{evl_t3_01.png}{EVL violation message for T3\_01 (two StartScenes).}
+\caption{EVL violation: T3\_01 (two StartScenes).}
+\Description{Eclipse EVL violation view.}
+\label{fig:evl-t3-01}
+\end{figure}
+
+\begin{figure}[H]
+\centering
+\figplaceholder{evl_t3_02.png}{EVL violation message for T3\_02 (EndScene with outgoing Choice).}
+\caption{EVL violation: T3\_02 (EndScene with outgoing Choice).}
+\Description{Eclipse EVL violation view.}
+\label{fig:evl-t3-02}
+\end{figure}
+
+\begin{figure}[H]
+\centering
+\figplaceholder{evl_t3_03.png}{EVL violation message for T3\_03 (impossible DiceCheck).}
+\caption{EVL violation: T3\_03 (impossible DiceCheck).}
+\Description{Eclipse EVL violation view.}
+\label{fig:evl-t3-03}
+\end{figure}
+
+\subsection{T4: Verification Failure Cases}
+\label{sec:test:t4}
+
+These models pass both EMF validation and all 24 EVL constraint groups but fail NuSMV verification, demonstrating the necessity of formal checking beyond static analysis.
+
+\begin{itemize}
+  \item \textbf{T4\_01 (Haunted Mansion).} A narratively plausible model with 10 states, 10 transitions, and 5 variables. Passes every EVL constraint but fails 2 of 13 NuSMV properties: a dead Success ending (\texttt{mystery\_solved}) and the softlock it induces. Both counterexamples are analysed in Section~\ref{sec:verif:cex}.
+  \item \textbf{T4\_02 (Unreachable Success).} A minimal hand-authored pivot of 3 states in which the Success terminal \texttt{secret\_treasure} has no incoming transition. P2 and P5 both return FALSE. Acts as a stripped-down reproducer of the dead-Success defect class, independent of any specific narrative.
+\end{itemize}
+
+\section{Conclusion}
+\label{sec:conclusion}
+
+Static validation and behavioural verification turned out to catch different kinds of problem, and that contrast is the main thing this project showed. EVL handles the errors an author can spot locally, like a missing start scene, an end scene that still has an exit, or a dice check that can never succeed, and it blocks them before anything is generated. What it cannot tell you is whether a structurally sound story is actually playable. The Haunted Mansion model showed this plainly: it passes all 24 constraint groups, but NuSMV proves that one of its success endings is never reachable, because the guard that leads there depends on a variable no effect ever changes. The branch this strands becomes a softlock with no route on to any ending. Every reference in the model is type-correct, so no extra EVL rule would have caught it; the fault is in the reachable state space, not the syntax. Using the two checks together, rather than trusting either alone, is what made the pipeline worthwhile.
+
+Model checking was only practical because we verified a separate pivot language instead of the authoring metamodel. Flattening chapters, dropping characters, and reducing three kinds of state property to two variable types gave NuSMV a small state machine and avoided any manual abstraction. That simplicity costs something. Dice checks become plain non-determinism, so the checker asks whether an outcome is possible, not how likely it is; checking the odds an author intends would need a probabilistic checker and a PCTL encoding. Generation also targets just one HTML/JavaScript runner, and whatever the pivot drops, such as narrative text, speakers, and chapter structure, never reaches the verified model even though it matters to the finished story. Bringing probabilities into verification and feeding more of the high-level model into a wider range of generated artefacts are the obvious next steps.
+
+\section*{Tools and Standards}
+
+\begin{itemize}
+  \item Eclipse Modeling Framework (EMF) and the Epsilon language family (EVL, ETL, EGL, EGX) for metamodelling, validation, transformation, and code generation.
+  \item Eclipse Sirius for the graphical authoring editor (viewpoint \textit{storyflow}, diagram \textit{StoryFlowDiagram}).
+  \item NuSMV 2.7.1 for symbolic CTL model checking of the pivot encoding.
+\end{itemize}
+
+\end{document}

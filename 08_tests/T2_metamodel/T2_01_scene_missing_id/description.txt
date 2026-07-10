@@ -1,0 +1,28 @@
+T2_01 -- Scene without `id`
+===========================
+Category : T2 Metamodel failure (>=2 required)
+
+Canonical artefact
+------------------
+  High-level model : 02_metamodels/instances/highlevel/T2_01_scene_missing_id.xmi
+
+What it tests
+-------------
+Validates that EMF rejects a Story containing a Scene that omits the
+mandatory `id` attribute. Catches the violation before EVL runs.
+
+Metamodel reference (story_flow_dsl.ecore):
+  <eStructuralFeatures xsi:type="ecore:EAttribute" name="id"
+      lowerBound="1" eType="...EString" iD="true"/>
+
+Expected outcome
+----------------
+  EMF tree-validator reports an error of the form:
+    "The required feature 'id' of '<EndScene>...' must be set"
+  EVL is NOT exercised -- pipeline halts at M1.
+
+Files in this folder (per spec §6.1)
+------------------------------------
+  T2_01_scene_missing_id.xmi    model (intentionally invalid, copy of canonical)
+  description.txt               this file
+  evidence/01_EMF_error.png     EMF Validation Diagnostics dialog

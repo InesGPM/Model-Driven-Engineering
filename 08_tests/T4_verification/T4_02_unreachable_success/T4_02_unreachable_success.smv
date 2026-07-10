@@ -1,0 +1,47 @@
+-- ============================================================================
+-- NuSMV model — T4 counterexample: unreachable Success terminal.
+-- Source            : counterexamples/T4_unreachable_success.xmi
+-- Generation note   : HAND-AUTHORED to match the Pivot2SMV.egl output shape.
+--                     Not produced by EGX (the input is a hand-crafted pivot
+--                     that bypasses ETL).
+-- Expected verdict  : P2 fails for secret_treasure, P5 fails. The model
+--                     witnesses a soft-lock / dead-Success bug at the pivot
+--                     level — i.e., a semantic defect that EMF + EVL cannot
+--                     catch on their own.
+-- ============================================================================
+
+MODULE main
+
+VAR
+  state : { start_room, failure_pit, secret_treasure };
+
+ASSIGN
+  init(state) := start_room;
+
+  next(state) :=
+    case
+      state = start_room      : failure_pit;
+      -- terminal / no outgoing -> self-loop
+      state = failure_pit     : failure_pit;
+      -- terminal / no outgoing -> self-loop (but unreachable)
+      state = secret_treasure : secret_treasure;
+      TRUE : state;
+    esac;
+
+
+-- ============================================================================
+-- CTL properties
+-- ============================================================================
+
+-- P2: each terminal state is reachable from the initial state.
+CTLSPEC EF (state = failure_pit);      -- terminal "failure_pit"     outcome=Failure
+CTLSPEC EF (state = secret_treasure);  -- terminal "secret_treasure" outcome=Success  -- EXPECTED FALSE
+
+-- P3: from every reachable state, some terminal is still reachable.
+CTLSPEC AG EF (state = failure_pit | state = secret_treasure);
+
+-- P5: at least one Success ending is reachable.
+CTLSPEC EF (state = secret_treasure);  -- EXPECTED FALSE
+
+-- P1: every non-terminal state has an outgoing transition (well-formedness).
+CTLSPEC AG (state = start_room -> EX TRUE);

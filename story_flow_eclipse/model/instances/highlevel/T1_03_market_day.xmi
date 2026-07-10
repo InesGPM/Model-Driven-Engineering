@@ -1,0 +1,19 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<story_flow_dsl:Story xmi:version="2.0" xmlns:xmi="http://www.omg.org/XMI" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xmlns:story_flow_dsl="http://www.example.org/story_flow_dsl" xsi:schemaLocation="http://www.example.org/story_flow_dsl ../../story_flow_dsl.ecore" title="Market Day" author="StoryFlowDSL Test Suite" description="A short market visit: earn a coin at the stall, then leave with a purchase. Exercises Condition + Variable in a positive (verification-passing) flow.">
+  <chapters name="Main" order="1">
+    <scenes xsi:type="story_flow_dsl:StartScene" id="square" title="The Town Square" text="Market stalls line the cobbled square. A side road leads back out of town.">
+      <choices text="Visit the stall" target="stall"/>
+      <choices text="Leave the market" target="exit_market"/>
+    </scenes>
+    <scenes id="stall" title="Trader's Stall" text="The trader nods. A handful of coppers slides across the counter.">
+      <choices text="Leave with a purchase" target="leave_with_purchase">
+        <conditions operator="GE" value="1" checks="//@stateProperties.0"/>
+      </choices>
+      <onEntry action="ADD" value="1" modifies="//@stateProperties.0"/>
+    </scenes>
+    <scenes xsi:type="story_flow_dsl:EndScene" id="leave_with_purchase" title="Leaving with a Purchase" text="You step into the afternoon light, a small parcel under your arm."/>
+    <scenes xsi:type="story_flow_dsl:EndScene" id="exit_market" title="Out of the Market" text="The market sounds fade behind you." outcome="Neutral"/>
+  </chapters>
+  <characters name="Trader" description="A frugal traveller in search of a fair price."/>
+  <stateProperties xsi:type="story_flow_dsl:Variable" name="gold" min="0" max="3"/>
+</story_flow_dsl:Story>

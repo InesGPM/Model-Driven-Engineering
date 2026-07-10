@@ -1,0 +1,44 @@
+T1_03 — Market Day
+==================
+Category : T1 Positive (>=3 required)
+
+Canonical artefacts
+-------------------
+  High-level model : 02_metamodels/instances/highlevel/T1_03_market_day.xmi
+  Pivot model      : 02_metamodels/instances/pivot/T1_03_market_day.xmi
+  NuSMV (.smv)     : 07_verification/output/T1_03_market_day.smv
+  NuSMV stdout     : 07_verification/runs/T1_03_market_day.run.txt
+  HTML runner      : 06_egl/output/T1_03_market_day/index.html
+
+What it tests
+-------------
+Coverage gap filled by this case: Condition + Int Variable on a positive
+path. Authored for the test suite; UC1 has neither, UC5 has Ability + dice
+but no Condition.
+
+Narrative: enter the market square, optionally visit a stall (gold +1 via
+Scene.onEntry Effect), then exit "with a purchase" only if gold >= 1
+(Choice Condition guarding the Success terminal).
+
+Pipeline coverage
+-----------------
+  M1 (Ecore validator) : VALID
+  M2 (EVL)             : 0 violations
+  ETL -> pivot         : 4 states, 3 transitions, 1 IntVar (gold 0..3),
+                         1 guarded transition (stall -> leave_with_purchase
+                         when gold >= 1)
+  EGX -> NuSMV         : 7 CTLSPECs (P4 fires because leave_with_purchase
+                         is locked)
+  NuSMV                : 7/7 PASS (P1x2, P2x2, P3, P4, P5)
+  EGL -> HTML runner   : playable (both endings)
+
+Files in this folder (per spec §6.1)
+------------------------------------
+  T1_03_market_day.xmi          model (high-level, copy of canonical)
+  description.txt               this file
+  nusmv.run.txt                 NuSMV stdout (tool output evidence)
+  evidence/01_EMF.png           M1 OK
+  evidence/02_EVL.jpeg          M2 OK
+  evidence/04_NUSMV.png         NuSMV verdict
+  evidence/04_NUSMV_LOGS.png    NuSMV stdout (rendered)
+  evidence/05_EGL.png           HTML runner

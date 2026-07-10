@@ -1,0 +1,30 @@
+T3_01 -- Two StartScenes
+========================
+Category : T3 EVL failure (>=3 required)
+
+Canonical artefact
+------------------
+  High-level model : 02_metamodels/instances/highlevel/T3_01_two_starts.xmi
+
+Rule and EVL constraint
+-----------------------
+  Rule R1            : Exactly one StartScene per Story.
+  EVL constraint     : `ExactlyOneStartScene` (story_flow.evl line 236).
+
+What it tests
+-------------
+EMF-valid model but violates the StoryFlowDSL semantic rule that a Story
+must declare exactly one StartScene.
+
+Expected outcome
+----------------
+  M1 (Ecore validator) : VALID
+  M2 (EVL launcher)    : 1 violation, message similar to:
+                         "A Story must have exactly one StartScene (found 2)"
+  ETL                  : not reached
+
+Files in this folder (per spec §6.1)
+------------------------------------
+  T3_01_two_starts.xmi             model (intentionally invalid, copy of canonical)
+  description.txt                  this file
+  evidence/02_EVL_violation.png    EVL Problems view

@@ -1,0 +1,53 @@
+T4_01 -- The Haunted Mansion (organic counterexample)
+=====================================================
+Category : T4 Semantic / formal-verification failure (>=2 required) -- PRIORITY
+
+Canonical artefacts
+-------------------
+  High-level model : 02_metamodels/instances/highlevel/haunted_mansion.xmi
+  Pivot model      : 02_metamodels/instances/pivot/haunted_mansion.xmi
+  NuSMV (.smv)     : 07_verification/output/haunted_mansion.smv
+  NuSMV stdout     : 07_verification/runs/haunted_mansion.run.txt
+  HTML runner      : 06_egl/output/haunted_mansion/index.html
+
+What it tests
+-------------
+Rich, narratively-plausible model that PASSES the metamodel + EVL layers
+but FAILS verification. NuSMV surfaces two distinct semantic defects on a
+single run. Primary T4 evidence (spec §6.1 marks T4 as "most demanding
+and differentiating").
+
+Pipeline coverage
+-----------------
+  M1 (Ecore validator) : VALID
+  M2 (EVL)             : 0 violations
+  ETL -> pivot         : 10 states, 10 transitions, 5 variables
+  EGX -> NuSMV         : 11 CTLSPECs
+  NuSMV                : 9/11 PASS, 2 FAIL
+
+Failures (counterexamples)
+--------------------------
+CEX 1 -- Dead Success ending `mystery_solved`
+  Property : EF (state = mystery_solved)
+  Verdict  : FALSE  (trace: initial state only)
+  Cause    : `clues_found` declared but never mutated (wrong stateProperty
+             index on onEntry). Library's only outgoing requires
+             `clues_found >= 2` -> unsatisfiable -> mystery_solved dead code.
+  Why EVL missed it : all stateProperty references are type-correct.
+
+CEX 2 -- Softlock `garden -> library -> infinity`
+  Property : AG EF (terminals)
+  Verdict  : FALSE
+  Cause    : garden's only outgoing -> library; library's only outgoing
+             is the unfirable guard above -> default arm self-loops library.
+
+Files in this folder (per spec §6.1)
+------------------------------------
+  haunted_mansion.xmi           model (high-level, copy of canonical)
+  description.txt               this file
+  nusmv.run.txt                 NuSMV stdout (full counterexample traces)
+  evidence/01_EMF.png           M1 OK
+  evidence/02_EVL.png           M2 OK
+  evidence/04_NUSMV.png         NuSMV verdict with both FALSE specs
+  evidence/04_NUSMV_LOGS.png    NuSMV stdout (rendered)
+  evidence/05_EGL.png           HTML runner (playable; defects manifest at runtime too)

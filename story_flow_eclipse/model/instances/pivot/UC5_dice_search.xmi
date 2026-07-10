@@ -1,0 +1,28 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<story_flow_pivot:TransitionSystem
+    xmi:version="2.0"
+    xmlns:xmi="http://www.omg.org/XMI"
+    xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+    xmlns:story_flow_pivot="http://www.example.org/story_flow_pivot"
+    xsi:schemaLocation="http://www.example.org/story_flow_pivot ../../story_flow_pivot.ecore"
+    name="HiddenNote"
+    initial="//@states.0">
+
+  <states id="search_study"      label="Search the Study"  terminal="false"/>
+  <states id="hidden_note_found" label="A Hidden Note"     terminal="true" outcome="Success">
+    <onEntry variable="//@variables.0" action="ADD" value="1"/>
+  </states>
+  <states id="nothing_here"      label="Nothing Useful"    terminal="true" outcome="Neutral"/>
+  <states id="left_study"        label="Left the Study"    terminal="true" outcome="Neutral"/>
+
+  <transitions kind="DiceSuccess" label="Examine the bookshelf (success)"
+               source="//@states.0" target="//@states.1"/>
+  <transitions kind="DiceFailure" label="Examine the bookshelf (failure)"
+               source="//@states.0" target="//@states.2"/>
+  <transitions kind="Deterministic" label="Leave the study"
+               source="//@states.0" target="//@states.3"/>
+
+  <variables xsi:type="story_flow_pivot:IntVar"
+             name="perception" initialValue="3" min="0" max="6"/>
+
+</story_flow_pivot:TransitionSystem>

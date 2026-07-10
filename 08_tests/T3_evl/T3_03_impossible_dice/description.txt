@@ -1,0 +1,32 @@
+T3_03 -- Impossible DiceCheck
+=============================
+Category : T3 EVL failure (>=3 required)
+
+Canonical artefact
+------------------
+  High-level model : 02_metamodels/instances/highlevel/T3_03_impossible_dice.xmi
+
+Rule and EVL constraint
+-----------------------
+  Rule R13           : DiceCheck well-formedness --
+                       sides >= 2, diceCount >= 1,
+                       difficulty in [diceCount, diceCount x sides + Ability.max].
+  EVL context        : DiceCheck (story_flow.evl line 562 context block).
+
+What it tests
+-------------
+EMF-valid model whose DiceCheck declares `sides=6, diceCount=1,
+difficulty=20`, with `perception.max=2`. Maximum achievable roll is
+1x6 + 2 = 8 < 20 -- success impossible. Authoring oversight EVL must catch.
+
+Expected outcome
+----------------
+  M1 (Ecore validator) : VALID
+  M2 (EVL launcher)    : 1 violation on the DiceCheck
+  ETL                  : not reached
+
+Files in this folder (per spec §6.1)
+------------------------------------
+  T3_03_impossible_dice.xmi        model (intentionally invalid, copy of canonical)
+  description.txt                  this file
+  evidence/02_EVL_violation.png    EVL Problems view

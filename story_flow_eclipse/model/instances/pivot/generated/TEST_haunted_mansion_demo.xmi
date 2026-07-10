@@ -1,0 +1,36 @@
+<?xml version="1.0" encoding="ASCII"?>
+<story_flow_pivot:TransitionSystem xmi:version="2.0" xmlns:xmi="http://www.omg.org/XMI" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xmlns:story_flow_pivot="http://www.example.org/story_flow_pivot" xsi:schemaLocation="http://www.example.org/story_flow_pivot ../../../story_flow_pivot.ecore" name="The Haunted Mansion" initial="entrance">
+  <states id="entrance" label="Grand Entrance"/>
+  <states id="garden" label="Moonlit Garden">
+    <onEntry variable="courage" action="ADD" value="1"/>
+  </states>
+  <states id="library" label="The Library">
+    <onEntry variable="perception" action="ADD" value="1"/>
+  </states>
+  <states id="corridor" label="Dark Corridor"/>
+  <states id="study" label="The Study"/>
+  <states id="escaped" label="Escaped!" terminal="true" outcome="Success"/>
+  <states id="mystery_solved" label="Mystery Solved" terminal="true" outcome="Success"/>
+  <states id="captured" label="Captured!" terminal="true" outcome="Failure"/>
+  <states id="lost" label="Lost in the Dark" terminal="true" outcome="Failure"/>
+  <states id="dawn" label="Dawn Breaks" terminal="true" outcome="Neutral"/>
+  <transitions label="Explore the garden" source="entrance" target="garden"/>
+  <transitions label="Enter the corridor" source="entrance" target="corridor"/>
+  <transitions label="Wait outside till dawn" source="entrance" target="dawn"/>
+  <transitions label="Go straight to the study" source="entrance" target="study"/>
+  <transitions label="Enter the library" source="garden" target="library"/>
+  <transitions label="Reveal the mystery" source="library" target="mystery_solved">
+    <guards variable="clues_found" operator="GE" value="2"/>
+  </transitions>
+  <transitions label="Use the Lantern to reveal the entrance" source="corridor" target="library">
+    <guards variable="lantern" value="1"/>
+  </transitions>
+  <transitions label="Wander in the dark" source="corridor" target="lost"/>
+  <transitions label="Courage DC - Escape through the window (success)" kind="DiceSuccess" source="study" target="escaped"/>
+  <transitions label="Courage DC - Escape through the window (failure)" kind="DiceFailure" source="study" target="captured"/>
+  <variables xsi:type="story_flow_pivot:IntVar" name="courage" initialValue="2" max="5"/>
+  <variables xsi:type="story_flow_pivot:IntVar" name="perception" initialValue="1" max="5"/>
+  <variables xsi:type="story_flow_pivot:IntVar" name="clues_found" max="3"/>
+  <variables xsi:type="story_flow_pivot:BoolVar" name="silver_key"/>
+  <variables xsi:type="story_flow_pivot:BoolVar" name="lantern"/>
+</story_flow_pivot:TransitionSystem>

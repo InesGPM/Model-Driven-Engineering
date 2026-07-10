@@ -1,0 +1,258 @@
+// =============================================================================
+// StoryFlowDSL — high-level → pivot ETL transformation
+//
+// Source : story_flow_dsl   (alias: Source)
+// Target : story_flow_pivot (alias: Target)
+//
+// Mapping reference: 02_metamodels/design_justification.md §4
+// Trace links: implicit via naming conventions (Scene.id = State.id,
+// Choice.text → Transition.label, StateProperty.name = StateVar.name).
+// =============================================================================
+
+
+// -----------------------------------------------------------------------------
+// Story → TransitionSystem
+//
+// Hoists scenes from chapters (Chapter is flattened in the pivot per P3),
+// elects the unique StartScene as the initial state (relies on EVL R1),
+// transforms StateProperties into StateVars, and emits one or two transitions
+// per Choice depending on whether a DiceCheck is attached.
+// -----------------------------------------------------------------------------
+rule StoryToTransitionSystem
+    transform s : source!Story
+    to ts : target!TransitionSystem {
+
+    ts.name = s.title;
+
+    var allScenes = s.chapters.collect(ch | ch.scenes).flatten();
+
+    ts.states = allScenes.equivalent();
+
+    var startScene = allScenes.selectOne(sc | sc.isKindOf(source!StartScene));
+    if (startScene.isDefined()) {
+        ts.initial = startScene.equivalent();
+    }
+
+    ts.variables = s.stateProperties.equivalent();
+
+    // Transitions: equivalents() returns 1 target for non-dice Choice,
+    // 2 targets (success + failure) for dice Choice.
+    var allChoices = allScenes.collect(sc | sc.choices).flatten();
+    for (c in allChoices) {
+        ts.transitions.addAll(c.equivalents());
+    }
+}
+
+
+// -----------------------------------------------------------------------------
+// Scene hierarchy → State
+//
+// Abstract parent carries the shared mapping; leaf rules attach
+// StartScene/EndScene specifics. The RegularScene leaf is guarded so it does
+// not fire for StartScene/EndScene instances (which would otherwise match the
+// kindOf-based dispatch).
+// -----------------------------------------------------------------------------
+@abstract
+rule AbstractScene
+    transform s : source!Scene
+    to st : target!State {
+
+    st.id = s.id;
+    st.label = s.title;
+    st.terminal = false;
+
+    for (e in s.onEntry) {
+        st.onEntry.add(e.equivalent());
+    }
+}
+
+rule RegularScene
+    transform s : source!Scene
+    to st : target!State
+    extends AbstractScene {
+    guard: not s.isKindOf(source!StartScene) and not s.isKindOf(source!EndScene)
+}
+
+rule StartSceneToState
+    transform s : source!StartScene
+    to st : target!State
+    extends AbstractScene {
+    // Initial-state designation handled by StoryToTransitionSystem; State itself
+    // carries no "start" flag in the pivot.
+}
+
+rule EndSceneToState
+    transform s : source!EndScene
+    to st : target!State
+    extends AbstractScene {
+    st.terminal = true;
+    st.outcome = mapOutcome(s.outcome);
+}
+
+
+// -----------------------------------------------------------------------------
+// Choice → Transition(s)
+//
+// Three rules dispatched by the presence of a DiceCheck:
+//   - SimpleChoice          : one Deterministic transition.
+//   - DiceSuccessChoice     : one DiceSuccess transition (target = Choice.target).
+//   - DiceFailureChoice     : one DiceFailure transition (target = DiceCheck.failureTarget).
+//
+// onTake updates apply only to the success branch (failed roll = no action).
+// Conditions apply to both branches (visibility gate of the offering Choice).
+// -----------------------------------------------------------------------------
+rule SimpleChoice
+    transform c : source!Choice
+    to t : target!Transition {
+    guard: not c.dice.isDefined()
+
+    t.kind = target!TransitionKind#Deterministic;
+    t.label = c.text;
+    t.source = c.eContainer().equivalent();
+    t.target = c.target.equivalent();
+
+    for (cond in c.conditions) {
+        t.guards.add(cond.equivalent());
+    }
+    for (e in c.onTake) {
+        t.updates.add(e.equivalent());
+    }
+}
+
+rule DiceSuccessChoice
+    transform c : source!Choice
+    to t : target!Transition {
+    guard: c.dice.isDefined()
+
+    t.kind = target!TransitionKind#DiceSuccess;
+    t.label = c.text + " (success)";
+    t.source = c.eContainer().equivalent();
+    t.target = c.target.equivalent();
+
+    for (cond in c.conditions) {
+        t.guards.add(cond.equivalent());
+    }
+    for (e in c.onTake) {
+        t.updates.add(e.equivalent());
+    }
+}
+
+rule DiceFailureChoice
+    transform c : source!Choice
+    to t : target!Transition {
+    guard: c.dice.isDefined()
+
+    t.kind = target!TransitionKind#DiceFailure;
+    t.label = c.text + " (failure)";
+    t.source = c.eContainer().equivalent();
+    t.target = c.dice.failureTarget.equivalent();
+
+    for (cond in c.conditions) {
+        t.guards.add(cond.equivalent());
+    }
+}
+
+
+// -----------------------------------------------------------------------------
+// Condition → GuardAtom
+// Effect → Update
+// -----------------------------------------------------------------------------
+rule ConditionToGuardAtom
+    transform c : source!Condition
+    to g : target!GuardAtom {
+
+    g.variable = c.checks.equivalent();
+    g.operator = mapOperator(c.operator);
+    g.value = c.value;
+}
+
+rule EffectToUpdate
+    transform e : source!Effect
+    to u : target!Update {
+
+    u.variable = e.modifies.equivalent();
+    u.action = mapAction(e.action);
+    u.value = e.value;
+}
+
+
+// -----------------------------------------------------------------------------
+// StateProperty → StateVar
+//
+// Item            → BoolVar (initialValue = false; "not held").
+// Variable [Bool] → BoolVar (initialValue from declared int 0/1 — EVL R12).
+// Variable [Int]  → IntVar  (bounds copied if present, else widened).
+// Ability         → IntVar  (bounds always present per H7/R14).
+// -----------------------------------------------------------------------------
+rule ItemToBoolVar
+    transform i : source!Item
+    to v : target!BoolVar {
+
+    v.name = i.name;
+    v.initialValue = false;
+}
+
+rule BoolVariableToBoolVar
+    transform vr : source!Variable
+    to v : target!BoolVar {
+    guard: vr.type.toString() = "Bool"
+
+    v.name = vr.name;
+    v.initialValue = vr.initialValue <> 0;
+}
+
+rule IntVariableToIntVar
+    transform vr : source!Variable
+    to v : target!IntVar {
+    guard: vr.type.toString() = "Int"
+
+    v.name = vr.name;
+    v.initialValue = vr.initialValue;
+
+    // Bounds optional in high-level; pivot IntVar requires them. Widen if absent.
+    if (vr.min.isDefined()) v.min = vr.min;
+    else                    v.min = -1000;
+
+    if (vr.max.isDefined()) v.max = vr.max;
+    else                    v.max = 1000;
+}
+
+rule AbilityToIntVar
+    transform a : source!Ability
+    to v : target!IntVar {
+
+    v.name = a.name;
+    v.initialValue = a.initialValue;
+    v.min = a.min;
+    v.max = a.max;
+}
+
+
+// =============================================================================
+// Helper operations — enum literal mapping across pivot/high-level packages.
+// Pivot intentionally redeclares enums (decision P8); literal names are
+// kept identical so a name-based lookup is sufficient.
+// =============================================================================
+operation mapOutcome(o) {
+    var name : String = o.toString();
+    if (name = "Success") return target!EndingOutcome#Success;
+    if (name = "Failure") return target!EndingOutcome#Failure;
+    return target!EndingOutcome#Neutral;
+}
+
+operation mapOperator(o) {
+    var name : String = o.toString();
+    if (name = "EQ")  return target!Operator#EQ;
+    if (name = "NEQ") return target!Operator#NEQ;
+    if (name = "LT")  return target!Operator#LT;
+    if (name = "LE")  return target!Operator#LE;
+    if (name = "GT")  return target!Operator#GT;
+    return target!Operator#GE;
+}
+
+operation mapAction(a) {
+    var name : String = a.toString();
+    if (name = "SET") return target!ActionType#SET;
+    if (name = "ADD") return target!ActionType#ADD;
+    return target!ActionType#SUBTRACT;
+}
